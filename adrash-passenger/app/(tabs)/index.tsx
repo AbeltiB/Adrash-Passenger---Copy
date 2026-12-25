@@ -196,10 +196,7 @@ export default function HomeTab() {
     );
 
     const routesQuery = useRoutes();
-    const routes = useMemo(
-        () => routesQuery.data?.pages.flatMap((p) => p.items) ?? [],
-        [routesQuery.data],
-    );
+    const routes = useMemo(() => routesQuery.data ?? [], [routesQuery.data]);
 
     // All unique city names from all routes — used for autocomplete
     const allCities = useMemo(
@@ -239,9 +236,9 @@ export default function HomeTab() {
     const search = () => {
         try {
             rememberSearch(currentUserId || undefined);
-            // Always sync selectedRoute to match the current search inputs so a
-            // stale persisted route from a previous session never bleeds through.
-            selectRoute(filteredRoutes.length > 0 ? filteredRoutes[0] : null);
+            // No single route: the results screen searches every route between
+            // these cities (e.g. to each of Addis Ababa's terminals).
+            selectRoute(null);
         } catch {
             // guard: errors must not block navigation
         }

@@ -15,6 +15,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Colors, Spacing, BorderRadius, Shadow } from '@/constants';
+import { useBackTo } from '@/hooks/useBackTo';
 import { PrimaryButton, StateView } from '@/features/passenger-booking/components/BookingUi';
 import { useSeats } from '@/features/passenger-booking/hooks/usePassengerBooking';
 import { useBookingFlowStore } from '@/features/passenger-booking/store/bookingFlowStore';
@@ -128,6 +129,7 @@ function BusLayout({
 // ─── Screen ───────────────────────────────────────────────────────────────────
 
 export default function SeatsScreen() {
+    const goBack = useBackTo(() => router.navigate('/(tabs)/booking/pickup'));
     const f = useBookingFlowStore();
     const q = useSeats(f.selectedTrip?.id);
 
@@ -168,7 +170,7 @@ export default function SeatsScreen() {
         <SafeAreaView style={styles.container} edges={['top']}>
             {/* Header */}
             <View style={styles.header}>
-                <Pressable onPress={() => router.back()} style={styles.backBtn}>
+                <Pressable onPress={goBack} style={styles.backBtn}>
                     <Text style={styles.backText}>←</Text>
                 </Pressable>
                 <View style={{ flex: 1 }}>

@@ -29,6 +29,8 @@ import { Colors, Spacing, BorderRadius, Shadow } from '@/constants';
 import { useInitiatePayment } from '@/features/passenger-booking/hooks/usePassengerBooking';
 import { useBookingFlowStore } from '@/features/passenger-booking/store/bookingFlowStore';
 import { useAuthStore } from '@/features/auth/store/authStore';
+import { errorMessage } from '@/features/passenger-booking/utils/errors';
+import { goToMyTrips, useBackTo } from '@/hooks/useBackTo';
 import { AttemptKey } from '@/lib/attemptKey';
 import { uuidv4 } from '@/lib/id';
 import {
@@ -80,6 +82,8 @@ export default function PaymentScreen() {
 }
 
 function PaymentContent() {
+    // The booking exists by now: My Trips lists it with "Complete payment".
+    const goBack = useBackTo(() => goToMyTrips());
     const { t } = useTranslation();
     const flow     = useBookingFlowStore();
     const initiate = useInitiatePayment();
@@ -180,7 +184,7 @@ function PaymentContent() {
                 setError(t('booking.payment.provider_error'));
                 return;
             }
-            setError(e instanceof Error ? e.message : t('errors.generic'));
+            setError(errorMessage(e));
         }
     }
 
@@ -193,7 +197,7 @@ function PaymentContent() {
             >
                 {/* Header */}
                 <View style={styles.header}>
-                    <Pressable onPress={() => router.back()} style={styles.backBtn}>
+                    <Pressable onPress={goBack} style={styles.backBtn}>
                         <Text style={styles.backText}>←</Text>
                     </Pressable>
                     <Text style={styles.title}>{t('booking.payment.title')}</Text>

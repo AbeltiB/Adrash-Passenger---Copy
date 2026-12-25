@@ -6,13 +6,12 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { router, useLocalSearchParams, Redirect } from 'expo-router';
 import {
     ActivityIndicator,
-    Alert,
-    Linking,
     Pressable,
     StyleSheet,
     Text,
     View,
 } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import * as MapLibreGL from '@maplibre/maplibre-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Colors, Spacing, BorderRadius, Shadow } from '@/constants';
@@ -21,6 +20,7 @@ import { useBookingFlowStore } from '@/features/passenger-booking/store/bookingF
 import { useAuthStore } from '@/features/auth/store/authStore';
 import { createTrackingHub, joinTrip } from '@/lib/signalr';
 import { MAP_STYLE_URL, MAP_AVAILABLE } from '@/lib/maps';
+import { SosSheet } from '@/components/SosSheet';
 import { MapErrorBoundary } from '@/components/MapErrorBoundary';
 import type { TripLocationDTO } from '@/features/passenger-booking/dtos/bookingDtos';
 
@@ -147,6 +147,8 @@ export default function TrackingScreen() {
         originCity?: string;
         destinationCity?: string;
     }>();
+    const { t } = useTranslation();
+    const [sosOpen, setSosOpen] = useState(false);
     const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
     const tripQuery = useTrip(id);
     const locQuery  = useTripLocation(id);
@@ -228,34 +230,20 @@ export default function TrackingScreen() {
         });
     }, [busLat, busLng]);
 
-    // ── SOS ───────────────────────────────────────────────────────────────────
-    // There is no backend SOS/emergency endpoint yet — this must never claim to
-    // have sent an alert it didn't actually send. The one thing this screen CAN
-    // do for real, with no backend change, is call the driver directly using the
-    // live trip data already loaded here.
-    function triggerSOS() {
-        const driverPhone = tripQuery.data?.driver?.phone;
-        Alert.alert(
-            '⚠️  Emergency',
-            driverPhone
-                ? "Adrash doesn't have an automatic emergency alert yet. You can call the driver directly right now."
-                : "Adrash doesn't have an automatic emergency alert yet. Please call local emergency services directly.",
-            [
-                { text: 'Cancel', style: 'cancel' },
-                ...(driverPhone
-                    ? [{
-                        text: 'Call driver',
-                        style: 'destructive' as const,
-                        onPress: () => void Linking.openURL(`tel:${driverPhone}`),
-                    }]
-                    : []),
-            ],
-        );
-    }
-
     const trip    = tripQuery.data;
-    const pickup  = flow.selectedPickup;
-    const dropoff = flow.selectedDropoff;
+    // The booking flow may be about another trip than the one tracked here.
+    const isFlowTrip = flow.selectedTrip?.id === id;
+    const pickup  = isFlowTrip ? flow.selectedPickup : null;
+    const dropoff = isFlowTrip ? flow.selectedDropoff : null;
+
+    const from  = trip?.route?.originCity || originCity || '';
+    const to    = trip?.route?.destinationCity || destinationCity || '';
+    const plate = trip?.bus?.plateNumber;
+    const sosShareText = [
+        t('sos.share_message', { from, to }),
+        plate ? `🚌 ${plate}` : '',
+        position ? `📍 https://maps.google.com/?q=${position.lat},${position.lng}` : '',
+    ].filter(Boolean).join('\n');
 
     // Initial camera coordinate — bus if known, else pickup, else Addis Ababa
     const initialCoord: [number, number] = position
@@ -385,7 +373,7 @@ export default function TrackingScreen() {
             <SafeAreaView style={styles.bottomPanel} edges={['bottom']} pointerEvents="box-none">
                 <View pointerEvents="auto">
                     <View style={styles.actionRow}>
-                        <Pressable style={styles.sosBtn} onPress={triggerSOS}>
+                        <Pressable style={styles.sosBtn} onPress={() => setSosOpen(true)} accessibilityRole="button">
                             <Text style={styles.sosBtnText}>🛡  SOS</Text>
                         </Pressable>
                     </View>
@@ -398,6 +386,13 @@ export default function TrackingScreen() {
                     />
                 </View>
             </SafeAreaView>
+
+            <SosSheet
+                visible={sosOpen}
+                onClose={() => setSosOpen(false)}
+                driverPhone={trip?.driver?.phone}
+                shareText={sosShareText}
+            />
 
             {/* ── Loading overlay ── */}
             {tripQuery.isLoading && (

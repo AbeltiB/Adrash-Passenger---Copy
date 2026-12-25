@@ -80,6 +80,8 @@ export interface TicketData {
      *  (booking not yet Confirmed) — never fall back to a plaintext
      *  reference here, since that's forgeable. */
     qrCode:              string | null;
+    /** The code covers the whole group, not just this passenger. */
+    qrShared:            boolean;
     origin:             string;
     destination:        string;
     departureTime:      string;
@@ -256,7 +258,7 @@ body{font-family:-apple-system,Helvetica Neue,Arial,sans-serif;background:#F4F8F
   ${d.qrCode
       ? qrToSvg(d.qrCode, 180)
       : '<div class="qr-pending">QR code not ready yet<br>Check back shortly</div>'}
-  <div class="qr-prompt">This passenger's own boarding pass — show at boarding</div>
+  <div class="qr-prompt">${d.qrShared ? 'One QR code for the whole group — show at boarding' : "This passenger's own boarding pass — show at boarding"}</div>
 </div>
 
 <div class="sec">

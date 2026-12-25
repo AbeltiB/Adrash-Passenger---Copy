@@ -23,6 +23,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Colors, Spacing, BorderRadius, Shadow } from '@/constants';
+import { goToMyTrips, useBackTo } from '@/hooks/useBackTo';
 import { useVerifyPayment } from '@/features/passenger-booking/hooks/usePassengerBooking';
 import { useBookingFlowStore } from '@/features/passenger-booking/store/bookingFlowStore';
 import { bookingRepository } from '@/features/passenger-booking/repositories/bookingRepository';
@@ -179,31 +180,19 @@ function WaitingContent({
     const status   = verify.data?.status ?? 'Pending';
     const isFailed = FAILED_STATUSES.has(status) || timedOut;
 
-    // ── Back-navigation guard while payment is still in flight ────────────────
-    // Leaving mid-poll doesn't cancel anything server-side — it just risks the
-    // user tapping "Pay" again from an earlier screen and starting a second
-    // transaction for the same booking. Once failed/timed out there's nothing
-    // left to protect, so back navigation is allowed through freely.
-    useEffect(() => {
-        if (isFailed) return;
-
-        const sub = navigation.addListener('beforeRemove', (e) => {
-            e.preventDefault();
-            Alert.alert(
-                'Payment in progress',
-                'Your payment is still being confirmed. Leaving now could cause issues if you try paying again. Are you sure you want to leave?',
-                [
-                    { text: 'Stay', style: 'cancel' },
-                    {
-                        text: 'Leave anyway',
-                        style: 'destructive',
-                        onPress: () => navigation.dispatch(e.data.action),
-                    },
-                ],
-            );
-        });
-        return sub;
-    }, [navigation, isFailed]);
+    // Leaving doesn't cancel the payment, but paying again could start a second
+    // one, so ask first. My Trips shows the ticket once the payment lands.
+    useBackTo(() => {
+        if (isFailed) { goToMyTrips(); return; }
+        Alert.alert(
+            'Payment in progress',
+            'Your payment is still being confirmed. Leaving now could cause issues if you try paying again. Are you sure you want to leave?',
+            [
+                { text: 'Stay', style: 'cancel' },
+                { text: 'Leave anyway', style: 'destructive', onPress: () => goToMyTrips() },
+            ],
+        );
+    });
 
     const instructions = (providerInstructions ?? '').trim();
 

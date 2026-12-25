@@ -1,4 +1,4 @@
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import type {
     BookingStatusDTO,
     CreateBookingDTO,
@@ -7,6 +7,8 @@ import type {
 } from '../dtos/bookingDtos';
 import { bookingRepository } from '../repositories/bookingRepository';
 import { tripRepository, type TripFilters } from '../repositories/tripRepository';
+import { getAllPages } from '../services/apiEnvelope';
+import { ticketStore } from '@/lib/ticketStore';
 import { routeService } from '../services/routeService';
 import { paymentService } from '../services/paymentService';
 
@@ -15,7 +17,7 @@ import { paymentService } from '../services/paymentService';
 export const bookingKeys = {
     routes:       ['routes'] as const,
     routeBundle:  (id: string) => ['routes', id, 'bundle'] as const,
-    trips:        (f: TripFilters) => ['trips', f] as const,
+    trips:        (ids: string[], f: TripFilters) => ['trips', ids, f] as const,
     trip:         (id: string) => ['trip', id] as const,
     seats:        (id: string) => ['trip', id, 'seats'] as const,
     bookings:     (s: BookingStatusDTO) => ['bookings', s] as const,
@@ -27,14 +29,9 @@ export const bookingKeys = {
 // ─── Routes ───────────────────────────────────────────────────────────────────
 
 export function useRoutes() {
-    return useInfiniteQuery({
+    return useQuery({
         queryKey: bookingKeys.routes,
-        queryFn:  ({ pageParam = 1, signal }) => routeService.listRoutes(pageParam as number, 20, signal),
-        initialPageParam: 1,
-        getNextPageParam: (last) =>
-            last.meta?.totalPages && last.meta.page && last.meta.page < last.meta.totalPages
-                ? last.meta.page + 1
-                : undefined,
+        queryFn:  ({ signal }) => routeService.listRoutes(signal),
     });
 }
 
@@ -48,16 +45,16 @@ export function useRouteBundle(routeId?: string) {
 
 // ─── Trips ────────────────────────────────────────────────────────────────────
 
-export function useTrips(filters: TripFilters) {
-    return useInfiniteQuery({
-        queryKey: bookingKeys.trips(filters),
-        queryFn:  ({ pageParam = 1, signal }) =>
-            tripRepository.list({ ...filters, page: pageParam as number, pageSize: 20 }, signal),
-        initialPageParam: 1,
-        getNextPageParam: (last) =>
-            last.meta?.totalPages && last.meta.page && last.meta.page < last.meta.totalPages
-                ? last.meta.page + 1
-                : undefined,
+/** All trips on the given routes. A city can have several terminals, each its own route. */
+export function useTrips(routeIds: string[], filters: TripFilters, enabled = true) {
+    return useQuery({
+        queryKey: bookingKeys.trips(routeIds, filters),
+        queryFn:  async ({ signal }) => {
+            const perRoute = await Promise.all(routeIds.map((routeId) => getAllPages((page) =>
+                tripRepository.list({ ...filters, routeId, page, pageSize: 20 }, signal))));
+            return perRoute.flat();
+        },
+        enabled,
     });
 }
 
@@ -78,6 +75,12 @@ export function useSeats(tripId?: string) {
     });
 }
 
+/** Booking spends points and cancelling returns them, so refresh both. */
+function refreshBookingsAndPoints(qc: QueryClient): void {
+    void qc.invalidateQueries({ queryKey: ['bookings'] });
+    void qc.invalidateQueries({ queryKey: ['rewards'] });
+}
+
 // ─── Bookings ─────────────────────────────────────────────────────────────────
 
 export function useBookings(status: BookingStatusDTO, enabled = true) {
@@ -86,6 +89,12 @@ export function useBookings(status: BookingStatusDTO, enabled = true) {
         enabled,
         queryFn:  ({ pageParam = 1, signal }) =>
             bookingRepository.list(status, pageParam as number, 20, signal),
+        // Saved tickets show at once (also offline), then refresh.
+        initialData: () => {
+            const items = ticketStore.list(status);
+            return items.length > 0 ? { pages: [{ items, meta: null }], pageParams: [1] } : undefined;
+        },
+        initialDataUpdatedAt: 0,
         initialPageParam: 1,
         getNextPageParam: (last) => {
             const page = last.meta?.currentPage ?? last.meta?.page;
@@ -100,6 +109,8 @@ export function useBookingDetail(bookingId?: string) {
         queryKey: bookingKeys.booking(bookingId ?? ''),
         queryFn:  ({ signal }) => bookingRepository.detail(bookingId!, signal),
         enabled:  Boolean(bookingId),
+        initialData: () => (bookingId ? ticketStore.get(bookingId) : undefined),
+        initialDataUpdatedAt: 0,
     });
 }
 
@@ -113,7 +124,7 @@ export function useCreateBooking() {
     return useMutation({
         mutationFn: ({ body, idempotencyKey }: CreateBookingPayload) =>
             bookingRepository.create(body, idempotencyKey),
-        onSuccess:  () => void qc.invalidateQueries({ queryKey: ['bookings'] }),
+        onSuccess:  () => refreshBookingsAndPoints(qc),
     });
 }
 
@@ -130,7 +141,11 @@ export function useCancelBooking() {
     const qc = useQueryClient();
     return useMutation({
         mutationFn: (bookingId: string) => bookingRepository.cancel(bookingId),
-        onSuccess:  () => void qc.invalidateQueries({ queryKey: ['bookings'] }),
+        onSuccess:  (_, bookingId) => {
+            refreshBookingsAndPoints(qc);
+            // Mark stale only: the cancel screen still shows the old booking.
+            void qc.invalidateQueries({ queryKey: bookingKeys.booking(bookingId), refetchType: 'none' });
+        },
     });
 }
 

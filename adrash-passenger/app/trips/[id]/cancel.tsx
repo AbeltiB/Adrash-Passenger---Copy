@@ -16,6 +16,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Colors, Spacing, BorderRadius, Shadow } from '../../../src/constants';
 import { useAuthStore } from '../../../src/features/auth/store/authStore';
+import { errorMessage } from '../../../src/features/passenger-booking/utils/errors';
 import {
     useCancellationInfo,
     useBookingDetail,
@@ -231,9 +232,7 @@ export default function CancelBookingScreen() {
                 {cancelMut.isError && (
                     <View style={styles.mutErrorBox}>
                         <Text style={styles.mutErrorText}>
-                            {cancelMut.error instanceof Error
-                                ? cancelMut.error.message
-                                : 'Cancellation failed. Please try again.'}
+                            {errorMessage(cancelMut.error)}
                         </Text>
                     </View>
                 )}

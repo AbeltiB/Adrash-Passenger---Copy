@@ -22,30 +22,20 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Colors, Spacing, BorderRadius } from '../../src/constants';
 import { useOtpSend } from '../../src/features/auth/hooks/useOtpSend';
+import { errorMessage } from '../../src/features/passenger-booking/utils/errors';
 import { useOtpVerify } from '../../src/features/auth/hooks/useOtpVerify';
-import { isTestLoginNumber } from '../../src/features/auth/config';
+import { isShortLoginId } from '../../src/features/auth/config';
 
 const RESEND_SECONDS = 60;
 
 function maskPhone(phone: string): string {
     if (!phone || phone.length < 4) return phone;
-    // Test/reviewer login IDs aren't real phone numbers — showing them
-    // through the +251-masking below would just print a confusing string.
-    if (isTestLoginNumber(phone)) return phone;
+    if (isShortLoginId(phone)) return phone;
     const withoutCountry = phone.startsWith('+251') ? phone.slice(4) : phone;
     if (withoutCountry.length < 3) return phone;
     const last2 = withoutCountry.slice(-2);
     const masked = withoutCountry.slice(0, 1) + 'XX XXX X' + last2;
     return `+251 ${masked}`;
-}
-
-function getErrorMessage(error: unknown): string {
-    if (error && typeof error === 'object' && 'response' in error) {
-        const response = (error as { response?: { data?: { message?: string; errors?: { message: string }[] } } }).response;
-        return response?.data?.message ?? response?.data?.errors?.[0]?.message ?? 'Verification failed. Please try again.';
-    }
-    if (error instanceof Error) return error.message;
-    return 'Verification failed. Please try again.';
 }
 
 export default function OtpScreen() {
@@ -118,7 +108,7 @@ export default function OtpScreen() {
                     }, 500);
                 },
                 onError: (err) => {
-                    setError(getErrorMessage(err));
+                    setError(errorMessage(err));
                     shake();
                     setDigits(['', '', '', '', '', '']);
                     setTimeout(() => inputRefs.current[0]?.focus(), 100);
@@ -172,7 +162,7 @@ export default function OtpScreen() {
                     setSeconds(RESEND_SECONDS);
                     inputRefs.current[0]?.focus();
                 },
-                onError: (err) => setError(getErrorMessage(err)),
+                onError: (err) => setError(errorMessage(err)),
             },
         );
     };

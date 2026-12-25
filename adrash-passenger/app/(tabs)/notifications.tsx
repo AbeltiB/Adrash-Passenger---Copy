@@ -13,6 +13,7 @@ import {
     useMarkNotificationRead,
     useMarkAllNotificationsRead,
 } from '../../src/features/notifications/hooks/useNotifications';
+import { useBackTo } from '../../src/hooks/useBackTo';
 import type { NotificationDto, NotificationEventType } from '../../src/api/types';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -95,6 +96,7 @@ function NotificationItem({
 // ─── Screen ───────────────────────────────────────────────────────────────────
 
 export default function NotificationsScreen() {
+    const goBack = useBackTo(() => router.navigate('/(tabs)'));
     const { t } = useTranslation();
     const query       = useNotifications();
     const markRead    = useMarkNotificationRead();
@@ -118,7 +120,7 @@ export default function NotificationsScreen() {
             {/* ── Header ── */}
             <View style={styles.header}>
                 <Pressable
-                    onPress={() => router.back()}
+                    onPress={goBack}
                     accessibilityRole="button"
                     accessibilityLabel="Go back"
                     style={styles.backBtn}

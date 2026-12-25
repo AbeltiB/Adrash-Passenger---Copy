@@ -15,8 +15,10 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Colors, Spacing, BorderRadius, Shadow } from '@/constants';
-import { useTrips } from '@/features/passenger-booking/hooks/usePassengerBooking';
+import { useBackTo } from '@/hooks/useBackTo';
+import { useRoutes, useTrips } from '@/features/passenger-booking/hooks/usePassengerBooking';
 import { useBookingFlowStore } from '@/features/passenger-booking/store/bookingFlowStore';
+import { routeService } from '@/features/passenger-booking/services/routeService';
 import type { TripDTO } from '@/features/passenger-booking/dtos/bookingDtos';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -41,7 +43,7 @@ function fmtDuration(ms: number): string {
 
 // ─── Trip card ────────────────────────────────────────────────────────────────
 
-function TripCard({ trip, onPress }: { trip: TripDTO; onPress: () => void }) {
+function TripCard({ trip, routeLabel, onPress }: { trip: TripDTO; routeLabel: string | null; onPress: () => void }) {
     const dep = new Date(trip.departureTime);
     const arr = new Date(trip.arrivalEstimate);
 
@@ -79,6 +81,9 @@ function TripCard({ trip, onPress }: { trip: TripDTO; onPress: () => void }) {
             <View style={[styles.accent, soldOut && styles.accentDimmed]} />
 
             <View style={styles.cardInner}>
+                {/* Several terminals in the list: say which one this trip uses */}
+                {routeLabel && <Text style={styles.cardRoute}>{routeLabel}</Text>}
+
                 {/* ── Times row ── */}
                 <View style={styles.timesRow}>
                     <View style={styles.timeBlock}>
@@ -178,6 +183,7 @@ function TripCard({ trip, onPress }: { trip: TripDTO; onPress: () => void }) {
 // ─── Screen ───────────────────────────────────────────────────────────────────
 
 export default function ResultsScreen() {
+    const goBack = useBackTo(() => router.navigate('/(tabs)'));
     const [sort, setSort] = useState<Sort>('earliest');
     const flow = useBookingFlowStore();
 
@@ -201,38 +207,27 @@ export default function ResultsScreen() {
         const to = new Date(`${dateStr}T23:59:59.999`).toISOString();
 
         return {
-            ...(flow.selectedRoute?.id ? { routeId: flow.selectedRoute.id } : {}),
             from,
             to,
             status: 'Scheduled' as const,
         };
-    }, [flow.selectedRoute?.id, flow.date]);
+    }, [flow.date]);
 
-    const query = useTrips(tripFilters);
+    // Either the one route the user picked, or every route between the two cities.
+    const routesQuery = useRoutes();
+    const routes = useMemo(
+        () => flow.selectedRoute
+            ? [flow.selectedRoute]
+            : routeService.filter(routesQuery.data ?? [], flow.origin, flow.destination),
+        [flow.selectedRoute, routesQuery.data, flow.origin, flow.destination],
+    );
+    const tripsQuery = useTrips(routes.map((r) => r.id), tripFilters, routes.length > 0);
+    const query      = routes.length > 0 ? tripsQuery : routesQuery;
 
     const trips = useMemo(() => {
-        const all = query.data?.pages.flatMap((p) => p.items) ?? [];
+        const all = routes.length > 0 ? tripsQuery.data ?? [] : [];
         const graceCutoff = Date.now() - 10 * 60 * 1000;
-        let visible = all.filter((t) => new Date(t.departureTime).getTime() >= graceCutoff);
-
-        // When the server couldn't resolve a routeId filter (no matching local route),
-        // filter client-side so an unrelated route's trips don't bleed in.
-        // Only filter trips that have embedded route data — trips without it pass through
-        // (the server already applied its own date/status filters; we can't client-filter
-        // what we can't see, and hiding everything is worse than showing a few extras).
-        if (!flow.selectedRoute && (flow.origin || flow.destination)) {
-            const oLower = flow.origin.toLowerCase();
-            const dLower = flow.destination.toLowerCase();
-            visible = visible.filter((t) => {
-                if (!t.route) return true;
-                const ro = (t.route.originCity ?? '').toLowerCase();
-                const rd = (t.route.destinationCity ?? '').toLowerCase();
-                return (
-                    (!flow.origin || ro.includes(oLower)) &&
-                    (!flow.destination || rd.includes(dLower))
-                );
-            });
-        }
+        const visible = all.filter((t) => new Date(t.departureTime).getTime() >= graceCutoff);
 
         return [...visible].sort((a, b) => {
             if (sort === 'earliest') return +new Date(a.departureTime) - +new Date(b.departureTime);
@@ -244,13 +239,22 @@ export default function ResultsScreen() {
             // value (which is never negative).
             return (b.availableSeats ?? -1) - (a.availableSeats ?? -1);
         });
-    }, [query.data, sort, flow.selectedRoute, flow.origin, flow.destination]);
+    }, [routes.length, tripsQuery.data, sort]);
+
+    const routeOf = (trip: TripDTO) =>
+        trip.route?.originCity ? trip.route : routes.find((r) => r.id === trip.routeId);
+
+    function routeLabelOf(trip: TripDTO): string | null {
+        const route = routeOf(trip);
+        return route ? `${route.originCity}  →  ${route.destinationCity}` : null;
+    }
 
     function selectTrip(trip: TripDTO) {
         // Only block on an explicit zero — null/undefined means the API didn't return
         // the count yet (e.g. new trip), not that it's sold out.
         if (trip.availableSeats === 0) return;
-        flow.selectTrip(trip);
+        // Later screens show this trip's own cities, not the search text.
+        flow.selectTrip({ ...trip, route: routeOf(trip) ?? null });
         router.push('/(tabs)/booking/pickup');
     }
 
@@ -260,7 +264,7 @@ export default function ResultsScreen() {
             {/* ── Header ── */}
             <View style={styles.header}>
                 <Pressable
-                    onPress={() => router.back()}
+                    onPress={goBack}
                     style={styles.backBtn}
                     accessibilityRole="button"
                     accessibilityLabel="Go back"
@@ -339,23 +343,10 @@ export default function ResultsScreen() {
                             <TripCard
                                 key={t.id}
                                 trip={t}
+                                routeLabel={routes.length > 1 ? routeLabelOf(t) : null}
                                 onPress={() => selectTrip(t)}
                             />
                         ))}
-
-                        {query.hasNextPage && (
-                            <Pressable
-                                style={styles.loadMore}
-                                onPress={() => void query.fetchNextPage()}
-                                disabled={query.isFetchingNextPage}
-                            >
-                                {query.isFetchingNextPage ? (
-                                    <ActivityIndicator color={Colors.brand.primary} />
-                                ) : (
-                                    <Text style={styles.loadMoreText}>Load more</Text>
-                                )}
-                            </Pressable>
-                        )}
                     </>
                 )}
             </ScrollView>
@@ -430,6 +421,7 @@ const styles = StyleSheet.create({
     },
 
     // ── Times ──
+    cardRoute:  { fontWeight: '700', fontSize: 13, color: Colors.brand.primary },
     timesRow: {
         flexDirection: 'row',
         alignItems: 'center',
@@ -520,7 +512,4 @@ const styles = StyleSheet.create({
         borderRadius: BorderRadius.lg,
     },
     retryText: { color: '#fff', fontWeight: '700' },
-
-    loadMore:     { alignItems: 'center', padding: Spacing.lg },
-    loadMoreText: { color: Colors.brand.primary, fontWeight: '700' },
 });

@@ -8,7 +8,6 @@
 
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { router } from 'expo-router';
 import type { RefObject } from 'react';
 import {
     ActivityIndicator,
@@ -22,6 +21,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Colors, Spacing, BorderRadius, Shadow } from '@/constants';
 import { useBookingDetail } from '@/features/passenger-booking/hooks/usePassengerBooking';
 import { useBookingFlowStore } from '@/features/passenger-booking/store/bookingFlowStore';
+import { ticketQr } from '@/features/passenger-booking/utils/tickets';
+import { goToMyTrips, useBackTo } from '@/hooks/useBackTo';
 import { QRCode } from '@/components/QRCode';
 import {
     saveTicketAsImage,
@@ -76,6 +77,7 @@ const rowStyles = StyleSheet.create({
 interface ReceiptCardProps {
     bookingRef:         string;
     qrData:             string | null;
+    qrShared:           boolean;
     passengerName:      string;
     passengerIndex:     number;
     passengerCount:     number;
@@ -97,6 +99,7 @@ interface ReceiptCardProps {
 }
 
 function ReceiptCard(p: ReceiptCardProps) {
+    const { t } = useTranslation();
     const isGroup = p.passengerCount > 1;
 
     return (
@@ -141,15 +144,14 @@ function ReceiptCard(p: ReceiptCardProps) {
                 <Text style={rcStyles.passengerSeat}>Seat {p.seat}</Text>
             </View>
 
-            {/* QR code — only ever this passenger's own server-issued,
-                HMAC-signed payload, never a fallback built from the booking
-                reference printed above (forgeable) or another passenger's
-                QR (would board the wrong person). */}
+            {/* Always a server-signed code (see ticketQr). */}
             <View style={rcStyles.qrSection}>
                 {p.qrData ? (
                     <>
                         <QRCode value={p.qrData} size={180} padding={10} />
-                        <Text style={rcStyles.qrPrompt}>This passenger's own boarding pass — show at boarding</Text>
+                        <Text style={rcStyles.qrPrompt}>
+                            {p.qrShared ? t('trips.group_qr') : "This passenger's own boarding pass — show at boarding"}
+                        </Text>
                     </>
                 ) : (
                     <View style={rcStyles.qrPending}>
@@ -327,7 +329,7 @@ const rcStyles = StyleSheet.create({
 type DownloadState = { index: number; kind: 'image' | 'pdf' } | null;
 
 export default function ConfirmationScreen() {
-    const { i18n }       = useTranslation();
+    const { t, i18n }    = useTranslation();
     const lang           = i18n.language ?? 'en';
     const flow          = useBookingFlowStore();
     const storedBooking = flow.pendingBooking;
@@ -335,8 +337,9 @@ export default function ConfirmationScreen() {
     const booking = liveBooking ?? storedBooking;
 
     const bookingRef  = booking?.bookingReference ?? '—';
-    const origin      = flow.origin || booking?.trip?.route?.originCity || '—';
-    const destination = flow.destination || booking?.trip?.route?.destinationCity || '—';
+    // The booking's own route: the search fields may hold another trip by now.
+    const origin      = booking?.trip?.route?.originCity || flow.origin || '—';
+    const destination = booking?.trip?.route?.destinationCity || flow.destination || '—';
 
     const trip    = booking?.trip;
     const driver  = trip?.driver;
@@ -374,10 +377,13 @@ export default function ConfirmationScreen() {
     // yet — the "QR not ready" state on each card handles that gracefully.
     const paxRaw = booking?.passengerDetails?.length ? booking.passengerDetails : flow.passengerDetails;
     const passengerCount = paxRaw.length;
+    const qrs = paxRaw.map((p) => ticketQr(booking, p));
+    const groupQr = qrs.some((q) => q.shared);
 
     const receipts: ReceiptCardProps[] = paxRaw.map((p, i) => ({
         bookingRef,
-        qrData: p.qrCode ?? null,
+        qrData: qrs[i]?.qr ?? null,
+        qrShared: qrs[i]?.shared ?? false,
         passengerName: p.fullName || `Passenger ${i + 1}`,
         passengerIndex: i + 1,
         passengerCount,
@@ -401,10 +407,12 @@ export default function ConfirmationScreen() {
     const ticketRefs = useRef<(View | null)[]>([]);
     const [downloading, setDownloading] = useState<DownloadState>(null);
 
+    // Booking finished: leave for My Trips and start the next one clean.
     function done() {
         flow.resetFlow();
-        router.replace('/(tabs)/my-trips');
+        goToMyTrips();
     }
+    useBackTo(done);
 
     async function downloadImage(index: number) {
         const node = ticketRefs.current[index];
@@ -434,6 +442,7 @@ export default function ConfirmationScreen() {
             passengerCount:     r.passengerCount,
             seat:               r.seat,
             qrCode:             r.qrData,
+            qrShared:           r.qrShared,
             origin,
             destination,
             departureTime,
@@ -481,7 +490,7 @@ export default function ConfirmationScreen() {
                         </Text>
                         <Pressable
                             style={styles.doneBtn}
-                            onPress={() => router.replace('/(tabs)/my-trips')}
+                            onPress={() => goToMyTrips()}
                             accessibilityRole="button"
                         >
                             <Text style={styles.doneBtnText}>View My Trips</Text>
@@ -503,7 +512,9 @@ export default function ConfirmationScreen() {
                     </View>
                     <Text style={styles.title}>Booking Confirmed!</Text>
                     <Text style={styles.subtitle}>
-                        {passengerCount > 1
+                        {groupQr
+                            ? t('trips.group_qr')
+                            : passengerCount > 1
                             ? `${passengerCount} tickets are ready — each passenger has their own QR code below.`
                             : 'Your ticket is ready. Show the QR code to board your bus.'}
                     </Text>

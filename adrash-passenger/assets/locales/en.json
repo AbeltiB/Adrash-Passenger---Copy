@@ -256,7 +256,8 @@
         "payment_pending": "Not paid yet. Your seats are held for a short time.",
         "hold_expired": "The time to pay has ended.",
         "no_longer_payable": "This booking can no longer be paid. Please book again.",
-        "cancel_unpaid_note": "This booking is not paid yet, so there is nothing to refund. If you have just approved a payment, wait for it to finish before cancelling."
+        "cancel_unpaid_note": "This booking is not paid yet, so there is nothing to refund. If you have just approved a payment, wait for it to finish before cancelling.",
+        "group_qr": "One QR code for your whole group. Show it when you board."
     },
     "rewards": {
         "title": "Rewards",
@@ -350,5 +351,14 @@
         "not_found": "Not found.",
         "server": "Server error. Try again later.",
         "validation": "Please check your input."
+    },
+    "sos": {
+        "title": "Emergency",
+        "note": "Adrash is not alerted automatically. Choose who to contact.",
+        "call_police": "Police",
+        "call_ambulance": "Ambulance (Addis Ababa)",
+        "call_driver": "Driver",
+        "share_trip": "Share my trip and location",
+        "share_message": "I am on an Adrash bus from {{from}} to {{to}}."
     }
 }

@@ -6,8 +6,9 @@ import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Colors, Spacing, BorderRadius } from '../../src/constants';
+import { errorMessage } from '../../src/features/passenger-booking/utils/errors';
 import { useOtpSend } from '../../src/features/auth/hooks/useOtpSend';
-import { isTestLoginNumber } from '../../src/features/auth/config';
+import { isShortLoginId } from '../../src/features/auth/config';
 
 /**
  * Accepted formats:
@@ -33,25 +34,15 @@ function displayFormat(raw: string): string {
 
 export function normaliseEthiopianPhone(raw: string): string {
   const digits = raw.replace(/\D/g, '');
-  // Test/reviewer accounts are sent exactly as typed — they aren't real
-  // Ethiopian numbers, so the usual +251 normalisation doesn't apply.
-  if (isTestLoginNumber(digits)) return digits;
+  // Not a phone number, so sent exactly as typed.
+  if (isShortLoginId(digits)) return digits;
   const local = stripLeadingZero(digits);
   return `+251${local}`;
 }
 
 function isValidPhone(raw: string): boolean {
   const digits = raw.replace(/\D/g, '');
-  return ETHIOPIAN_PHONE_RE.test(digits) || isTestLoginNumber(digits);
-}
-
-function getErrorMessage(error: unknown): string {
-  if (error && typeof error === 'object' && 'response' in error) {
-    const response = (error as { response?: { data?: { message?: string; errors?: { message: string }[] } } }).response;
-    return response?.data?.message ?? response?.data?.errors?.[0]?.message ?? 'Unable to send verification code.';
-  }
-  if (error instanceof Error) return error.message;
-  return 'Unable to send verification code.';
+  return ETHIOPIAN_PHONE_RE.test(digits) || isShortLoginId(digits);
 }
 
 export default function PhoneScreen() {
@@ -128,7 +119,7 @@ export default function PhoneScreen() {
           <Text style={styles.error}>{t('auth.phone.invalid_phone')}</Text>
         )}
 
-        {sendOtp.error ? <Text style={styles.error}>{getErrorMessage(sendOtp.error)}</Text> : null}
+        {sendOtp.error ? <Text style={styles.error}>{errorMessage(sendOtp.error)}</Text> : null}
 
         <Text style={styles.formatHelper}>
           Accepted: 09XXXXXXXX · 9XXXXXXXX · 07XXXXXXXX · 7XXXXXXXX

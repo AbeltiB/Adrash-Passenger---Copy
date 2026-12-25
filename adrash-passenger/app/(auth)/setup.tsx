@@ -19,6 +19,7 @@ import { useAuthStore } from '../../src/features/auth/store/authStore';
 import { apiClient } from '../../src/api/client';
 import { ENDPOINTS } from '../../src/api/endpoints';
 import { storeTokens } from '../../src/features/auth/utils/token';
+import { errorMessage } from '../../src/features/passenger-booking/utils/errors';
 import { normalizeTokenPair } from '../../src/features/auth/utils/tokenPair';
 import type { ApiResponse, SetupProfileResponse, SetupProfileCommand } from '../../src/api/types';
 
@@ -78,7 +79,7 @@ export default function SetupScreen() {
                 router.replace('/(tabs)');
             }
         } catch (e: unknown) {
-            setError(e instanceof Error ? e.message : 'Something went wrong. Please try again.');
+            setError(errorMessage(e));
         } finally {
             setLoading(false);
         }

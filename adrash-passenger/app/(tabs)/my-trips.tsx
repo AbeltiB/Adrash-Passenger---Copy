@@ -2,7 +2,7 @@
 // My Trips tab — three tabs: Upcoming / Active / Past
 // APIs: GET /bookings?status=… (paginated, one status per request)
 
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
     ActivityIndicator,
@@ -19,14 +19,16 @@ import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { Colors, Spacing, BorderRadius, Shadow } from '@/constants';
 import type { BookingDTO, BookingStatusDTO } from '@/features/passenger-booking/dtos/bookingDtos';
-import { useBookings, useRouteBundle } from '@/features/passenger-booking/hooks/usePassengerBooking';
+import { bookingKeys, useBookings, useRouteBundle } from '@/features/passenger-booking/hooks/usePassengerBooking';
 import { bookingRepository } from '@/features/passenger-booking/repositories/bookingRepository';
 import { useBookingFlowStore } from '@/features/passenger-booking/store/bookingFlowStore';
+import { canTrack, hasTicket as isTicketed, ticketQr } from '@/features/passenger-booking/utils/tickets';
+import type { TripsTab } from '@/hooks/useBackTo';
 import { QRCode } from '@/components/QRCode';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
-type Tab = 'upcoming' | 'active' | 'past';
+type Tab = TripsTab;
 
 // Every status must appear in some tab. Unpaid bookings hold seats and count
 // toward the server's limit of 2, so the user must be able to pay or cancel them.
@@ -161,16 +163,9 @@ function BookingCard({ booking, tab }: { booking: BookingDTO; tab: Tab }) {
     const busLabel    = [bus?.model, bus?.plateNumber].filter(Boolean).join('  ·  ') || null;
     const hasVehicleInfo = Boolean(driverName ?? busLabel);
 
-    const isInProgress = booking.trip?.status === 'InProgress';
-    // Each passenger now has their own individually-verifiable QR (not one
-    // shared per booking) — prefer the first passenger's own code, falling
-    // back to the legacy booking-level field for backward compatibility.
-    // Must be the server-issued, HMAC-signed payload — never the plaintext
-    // bookingReference, which is printed right below it and could otherwise
-    // be used to forge a matching-looking (but unsigned) boarding pass.
     const passengerCount = booking.passengerDetails?.length ?? 1;
-    const hasTicket = ['Confirmed', 'CheckedIn', 'Completed'].includes(booking.status);
-    const qrData = booking.passengerDetails?.[0]?.qrCode ?? booking.qrCode ?? null;
+    const hasTicket = isTicketed(booking);
+    const { qr: qrData, shared: groupQr } = ticketQr(booking, booking.passengerDetails?.[0]);
 
     // The booking API only ever returns pickupLocationId (a raw id), never a
     // resolved name — booking.pickupLocation was always going to be empty.
@@ -246,7 +241,12 @@ function BookingCard({ booking, tab }: { booking: BookingDTO; tab: Tab }) {
                 A multi-passenger booking has a separate QR per person now
                 (see View ticket); showing just the first one here would look
                 like "the" ticket when it's only one of several. */}
-            {!hasTicket ? null : passengerCount > 1 ? (
+            {!hasTicket ? null : groupQr && qrData ? (
+                <>
+                    <QRCode value={qrData} size={100} padding={6} />
+                    <Text style={styles.multiTicketNote}>{tFn('trips.group_qr')}</Text>
+                </>
+            ) : passengerCount > 1 ? (
                 <Text style={styles.multiTicketNote}>
                     🎫 {passengerCount} separate tickets — open "View ticket" for each passenger's own QR
                 </Text>
@@ -265,7 +265,7 @@ function BookingCard({ booking, tab }: { booking: BookingDTO; tab: Tab }) {
             <View style={styles.cardActions}>
                 {booking.status === 'Pending' && <PendingPayment booking={booking} />}
 
-                {tab === 'active' && (
+                {canTrack(booking) && (
                     <Pressable
                         style={styles.primaryBtn}
                         onPress={() => router.push({
@@ -278,7 +278,7 @@ function BookingCard({ booking, tab }: { booking: BookingDTO; tab: Tab }) {
                         })}
                     >
                         <Text style={styles.primaryBtnText}>
-                            {isInProgress ? 'Track live  📍' : 'Track trip  📍'}
+                            {tFn('trips.track_bus')}
                         </Text>
                     </Pressable>
                 )}
@@ -326,8 +326,15 @@ export default function MyTripsTab() {
     // "View ticket" passes back the tab it was opened from (see BookingCard
     // below) so returning from the ticket screen lands back on the same
     // tab instead of always resetting to Upcoming.
-    const { tab: initialTab } = useLocalSearchParams<{ tab?: Tab }>();
-    const [tab, setTab] = useState<Tab>(initialTab ?? 'upcoming');
+    // `at` changes on every such visit, as this screen stays mounted.
+    const { tab: tabParam, at } = useLocalSearchParams<{ tab?: Tab; at?: string }>();
+    const asked: Tab = tabParam && tabParam in TAB_STATUSES ? tabParam : 'upcoming';
+    const [tab, setTab] = useState<Tab>(asked);
+    const [seenVisit, setSeenVisit] = useState(at);
+    if (at !== seenVisit) {
+        setSeenVisit(at);
+        setTab(asked);
+    }
     const query = useTabBookings(tab);
     const { bookings } = query;
     const [pulling, setPulling] = useState(false);
@@ -338,6 +345,20 @@ export default function MyTripsTab() {
     useFocusEffect(useCallback(() => {
         void queryClient.invalidateQueries({ queryKey: ['bookings'] }, { cancelRefetch: false });
     }, [queryClient]));
+
+    // Download full tickets while online, so they also open without internet.
+    const ticketIds = bookings
+        .filter((b) => b.status === 'Confirmed' || b.status === 'CheckedIn')
+        .slice(0, 10).map((b) => b.id).join();
+    useEffect(() => {
+        for (const id of ticketIds ? ticketIds.split(',') : []) {
+            void queryClient.prefetchQuery({
+                queryKey: bookingKeys.booking(id),
+                queryFn:  ({ signal }) => bookingRepository.detail(id, signal),
+                staleTime: 5 * 60_000,
+            });
+        }
+    }, [ticketIds, queryClient]);
 
     async function onPull() {
         setPulling(true);
@@ -385,7 +406,7 @@ export default function MyTripsTab() {
                     />
                 }
             >
-                {query.isLoading ? (
+                {query.isLoading && bookings.length === 0 ? (
                     <View style={styles.centred}>
                         <ActivityIndicator size="large" color={Colors.brand.primary} />
                         <Text style={styles.loadingText}>{tFn('trips.loading')}</Text>

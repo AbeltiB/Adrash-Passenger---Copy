@@ -256,7 +256,8 @@
         "payment_pending": "Ammallee hin kaffalamne. Teessoon kee yeroo gabaabaaf qabameera.",
         "hold_expired": "Yeroon kaffaltii darbeera.",
         "no_longer_payable": "Eeyyama kanaaf kana booda kaffaluun hin danda'amu. Maaloo irra deebi'ii qabadhu.",
-        "cancel_unpaid_note": "Eeyyamni kun ammallee hin kaffalamne, kanaaf maallaqni deebi'u hin jiru. Amma kaffaltii mirkaneessite yoo ta'e, osoo hin haqin dura hanga xumuramutti eegi."
+        "cancel_unpaid_note": "Eeyyamni kun ammallee hin kaffalamne, kanaaf maallaqni deebi'u hin jiru. Amma kaffaltii mirkaneessite yoo ta'e, osoo hin haqin dura hanga xumuramutti eegi.",
+        "group_qr": "Koodii QR tokko garee keessan hundaaf. Yeroo yaabbattan agarsiisaa."
     },
     "rewards": {
         "title": "Badhaasota",
@@ -350,5 +351,14 @@
         "not_found": "Hin argamne.",
         "server": "Dogoggora Sarvarii. Booda irra deebi'i yaali.",
         "validation": "Galchi kee mirkaneessi."
+    },
+    "sos": {
+        "title": "Balaa tasaa",
+        "note": "Adrash ofumaan hin beeksifamu. Eenyu akka quunnamtan filadhaa.",
+        "call_police": "Poolisii",
+        "call_ambulance": "Ambulaansii (Finfinnee)",
+        "call_driver": "Konkolaachisaa",
+        "share_trip": "Imala koo fi bakka ani jiru qoodi",
+        "share_message": "Otobisii Adrash {{from}} irraa gara {{to}} deemu irran jira."
     }
 }

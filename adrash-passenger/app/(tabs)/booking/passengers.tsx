@@ -19,6 +19,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Colors, Spacing, BorderRadius, Shadow } from '@/constants';
 import { useBookingFlowStore } from '@/features/passenger-booking/store/bookingFlowStore';
 import { bookingService } from '@/features/passenger-booking/services/bookingService';
+import { useBackTo } from '@/hooks/useBackTo';
 import { formatLocalPhone, sanitizeLocalPhone } from '@/lib/phone';
 import type { PassengerDetailDTO } from '@/features/passenger-booking/dtos/bookingDtos';
 
@@ -172,6 +173,7 @@ export default function PassengersScreen() {
 }
 
 function PassengersForm() {
+    const goBack = useBackTo(() => router.navigate('/(tabs)/booking/pickup'));
     const { t } = useTranslation();
     const { selectedSeats, passengerDetails, setPassengers } = useBookingFlowStore();
 
@@ -272,7 +274,7 @@ function PassengersForm() {
             >
                 {/* Header */}
                 <View style={styles.header}>
-                    <Pressable onPress={() => router.back()} style={styles.backBtn}>
+                    <Pressable onPress={goBack} style={styles.backBtn}>
                         <Text style={styles.backText}>←</Text>
                     </Pressable>
                     <Text style={styles.title}>{t('booking.passengers.title')}</Text>

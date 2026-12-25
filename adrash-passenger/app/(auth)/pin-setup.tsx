@@ -16,20 +16,12 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Colors, Spacing, BorderRadius } from '../../src/constants';
+import { errorMessage } from '../../src/features/passenger-booking/utils/errors';
 import { usePinSetup } from '../../src/features/auth/hooks/usePinSetup';
 
 const PIN_LENGTH = 6;
 
 type Step = 'enter' | 'confirm';
-
-function getErrorMessage(error: unknown): string {
-    if (error && typeof error === 'object' && 'response' in error) {
-        const response = (error as { response?: { data?: { message?: string } } }).response;
-        return response?.data?.message ?? 'Could not save PIN. Please try again.';
-    }
-    if (error instanceof Error) return error.message;
-    return 'Could not save PIN. Please try again.';
-}
 
 // ─── PIN dot display ──────────────────────────────────────────────────────────
 
@@ -222,7 +214,7 @@ export default function PinSetupScreen() {
                     <Text style={styles.errorText}>{t('auth.pin_setup.mismatch')}</Text>
                 )}
                 {Boolean(apiError) && !mismatch && (
-                    <Text style={styles.errorText}>{getErrorMessage(apiError)}</Text>
+                    <Text style={styles.errorText}>{errorMessage(apiError)}</Text>
                 )}
 
                 {/* Step indicator */}

@@ -21,6 +21,7 @@ import {
     useSubmitReview,
     useBookingDetail,
 } from '../../src/features/passenger-booking/hooks/usePassengerBooking';
+import { errorMessage } from '@/features/passenger-booking/utils/errors';
 
 // ─── Quick-fill chips ─────────────────────────────────────────────────────────
 
@@ -228,9 +229,7 @@ export default function ReviewScreen() {
                 {submitMut.isError && (
                     <View style={styles.errorBox}>
                         <Text style={styles.errorText}>
-                            {submitMut.error instanceof Error
-                                ? submitMut.error.message
-                                : 'Could not submit review. Please try again.'}
+                            {errorMessage(submitMut.error)}
                         </Text>
                     </View>
                 )}

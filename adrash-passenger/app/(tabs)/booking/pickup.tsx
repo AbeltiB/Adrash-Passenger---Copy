@@ -22,6 +22,7 @@ import { useTranslation } from 'react-i18next';
 import * as MapLibreGL from '@maplibre/maplibre-react-native';
 import { Colors, Spacing, BorderRadius, Shadow } from '@/constants';
 import { MAP_STYLE_URL, MAP_AVAILABLE } from '@/lib/maps';
+import { useBackTo } from '@/hooks/useBackTo';
 import { MapErrorBoundary } from '@/components/MapErrorBoundary';
 import { StateView } from '@/features/passenger-booking/components/BookingUi';
 import { useRouteBundle } from '@/features/passenger-booking/hooks/usePassengerBooking';
@@ -68,7 +69,15 @@ function RouteFallback({ stops, selectedPickupId }: { stops: StopDTO[]; selected
 
 // ─── Screen ───────────────────────────────────────────────────────────────────
 
+// Tab screens stay mounted, so remount per booking: otherwise the previous
+// trip's error message stays on screen.
 export default function PickupScreen() {
+    const flowId = useBookingFlowStore((s) => s.flowId);
+    return <PickupContent key={flowId} />;
+}
+
+function PickupContent() {
+    const goBack = useBackTo(() => router.navigate('/(tabs)/search/results'));
     const { t } = useTranslation();
     const f = useBookingFlowStore();
     const [assigning, setAssigning] = useState(false);
@@ -210,13 +219,13 @@ export default function PickupScreen() {
           <View style={styles.inner}>
             {/* ── Header ── */}
             <View style={styles.header}>
-                <Pressable onPress={() => router.back()} style={styles.backBtn}>
+                <Pressable onPress={goBack} style={styles.backBtn}>
                     <Text style={styles.backText}>←</Text>
                 </Pressable>
                 <View style={{ flex: 1 }}>
                     <Text style={styles.headerTitle}>Choose Boarding Point</Text>
                     <Text style={styles.headerSub} numberOfLines={1}>
-                        {f.origin}  →  {f.destination}
+                        {f.selectedTrip?.route?.originCity || f.origin}  →  {f.selectedTrip?.route?.destinationCity || f.destination}
                     </Text>
                 </View>
             </View>
@@ -358,7 +367,7 @@ export default function PickupScreen() {
                     <View style={{ flex: 1 }}>
                         <Text style={styles.destinationLabel}>Your destination (fixed)</Text>
                         <Text style={styles.destinationName}>
-                            {f.selectedDropoff?.name ?? f.destination}
+                            {f.selectedDropoff?.name ?? (f.selectedTrip?.route?.destinationCity || f.destination)}
                         </Text>
                     </View>
                     <Text style={styles.destinationLock}>🔒</Text>

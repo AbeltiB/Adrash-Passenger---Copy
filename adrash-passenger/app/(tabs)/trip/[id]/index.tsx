@@ -10,11 +10,13 @@
 
 import { useRef, useState } from 'react';
 import type { RefObject } from 'react';
+import { useTranslation } from 'react-i18next';
 import { router, useLocalSearchParams } from 'expo-router';
 import {
     ActivityIndicator,
     Linking,
     Pressable,
+    RefreshControl,
     ScrollView,
     StyleSheet,
     Text,
@@ -24,6 +26,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Colors, Spacing, BorderRadius, Shadow } from '@/constants';
 import { useBookingDetail, useRouteBundle } from '@/features/passenger-booking/hooks/usePassengerBooking';
 import type { BookingStatusDTO } from '@/features/passenger-booking/dtos/bookingDtos';
+import { errorMessage } from '@/features/passenger-booking/utils/errors';
+import { canTrack, ticketQr } from '@/features/passenger-booking/utils/tickets';
+import { goToMyTrips, useBackTo } from '@/hooks/useBackTo';
 import { QRCode } from '@/components/QRCode';
 import { saveTicketAsImage, saveTicketAsPDF, type TicketData } from '@/lib/ticketDownload';
 import { formatDateTime, formatEthiopianDateTime } from '@/utils/date';
@@ -31,9 +36,10 @@ import { formatDateTime, formatEthiopianDateTime } from '@/utils/date';
 // ─── Per-passenger boarding pass ───────────────────────────────────────────────
 
 function PassengerTicket({
-    data, bookingRef, passengerName, passengerPhone, seat, passengerIndex, passengerCount,
+    data, shared, bookingRef, passengerName, passengerPhone, seat, passengerIndex, passengerCount,
 }: {
     data:            string | null;
+    shared:          boolean;
     bookingRef:      string;
     passengerName:   string;
     passengerPhone:  string;
@@ -41,6 +47,7 @@ function PassengerTicket({
     passengerIndex:  number;
     passengerCount:  number;
 }) {
+    const { t } = useTranslation();
     return (
         <View style={styles.qrWrapper}>
             <View style={styles.perforation} />
@@ -61,7 +68,7 @@ function PassengerTicket({
                     </View>
                 )}
                 <Text style={styles.qrPrompt}>
-                    {passengerCount > 1 ? "This passenger's own boarding pass" : 'Show this to your driver'}
+                    {shared ? t('trips.group_qr') : passengerCount > 1 ? "This passenger's own boarding pass" : 'Show this to your driver'}
                 </Text>
                 <View style={styles.qrDivider} />
                 <Text style={styles.qrRefLabel}>BOOKING REFERENCE</Text>
@@ -109,6 +116,7 @@ type DownloadState = { index: number; kind: 'image' | 'pdf' } | null;
 
 export default function TripDetailScreen() {
     const { id, fromTab } = useLocalSearchParams<{ id: string; fromTab?: 'upcoming' | 'active' | 'past' }>();
+    const goBack = useBackTo(() => goToMyTrips(fromTab));
     const query = useBookingDetail(id);
     const booking = query.data;
 
@@ -130,7 +138,8 @@ export default function TripDetailScreen() {
         );
     }
 
-    if (query.isError || !booking) {
+    // A ticket saved on the phone is still shown when the refresh fails.
+    if (!booking) {
         return (
             <SafeAreaView style={styles.container} edges={['top']}>
               <View style={styles.centred}>
@@ -163,7 +172,6 @@ export default function TripDetailScreen() {
         ? [bus.model, bus.plateNumber].filter(Boolean).join('  ·  ') || null
         : null;
     const seatsArr = booking.seatNumbers ?? [];
-    const isInProgress = trip?.status === 'InProgress';
     const isCompleted  = booking.status === 'Completed';
 
     // The booking API only returns pickupLocationId (a raw id), never a
@@ -187,13 +195,13 @@ export default function TripDetailScreen() {
               passengerName:  p.fullName || `Passenger ${i + 1}`,
               passengerPhone: p.phone ?? '',
               seat:           String(p.seatNumber ?? seatsArr[i] ?? '—'),
-              qrData:         p.qrCode ?? null,
+              ...ticketQr(booking, p),
           }))
         : [{
               passengerName:  '',
               passengerPhone: '',
               seat:           seatsArr.join(', ') || '—',
-              qrData:         booking.qrCode ?? null,
+              ...ticketQr(booking),
           }];
     const ticketCount = tickets.length;
 
@@ -225,7 +233,8 @@ export default function TripDetailScreen() {
             passengerIndex:     index + 1,
             passengerCount:     ticketCount,
             seat:               t.seat,
-            qrCode:             t.qrData,
+            qrCode:             t.qr,
+            qrShared:           t.shared,
             origin,
             destination,
             departureTime:      depTime,
@@ -248,21 +257,16 @@ export default function TripDetailScreen() {
     return (
         <SafeAreaView style={styles.container} edges={['top']}>
           <View style={styles.inner}>
-            <ScrollView contentContainerStyle={styles.content}>
+            <ScrollView
+                contentContainerStyle={styles.content}
+                refreshControl={
+                    <RefreshControl refreshing={query.isRefetching} onRefresh={() => void query.refetch()} />
+                }
+            >
                 {/* ── Header ── */}
                 <View style={styles.header}>
                     <Pressable
-                        onPress={() => router.replace({
-                            pathname: '/(tabs)/my-trips',
-                            // This screen is a hidden (href: null) route sharing the
-                            // bottom-tabs navigator with My Trips, not a screen in its
-                            // own stack — plain router.back() here doesn't return to
-                            // My Trips, it falls through to the tabs navigator's
-                            // default tab (Home). Since this screen's only real entry
-                            // point IS My Trips (see file header), navigate there
-                            // explicitly, restoring whichever tab it was opened from.
-                            params: { tab: fromTab ?? 'upcoming' },
-                        })}
+                        onPress={goBack}
                         style={styles.backBtn}
                     >
                         <Text style={styles.back}>←</Text>
@@ -270,6 +274,10 @@ export default function TripDetailScreen() {
                     <Text style={styles.headerTitle}>My Ticket{ticketCount > 1 ? 's' : ''}</Text>
                     <View style={{ width: 36 }} />
                 </View>
+
+                {query.isError && (
+                    <Text style={styles.offlineNote}>⚠️ {errorMessage(query.error)}</Text>
+                )}
 
                 {/* ── Booking status progress ── */}
                 {['Confirmed', 'CheckedIn', 'Completed'].includes(booking.status) && (
@@ -292,7 +300,8 @@ export default function TripDetailScreen() {
                                 style={styles.captureWrapper}
                             >
                                 <PassengerTicket
-                                    data={t.qrData}
+                                    data={t.qr}
+                                    shared={t.shared}
                                     bookingRef={booking.bookingReference}
                                     passengerName={t.passengerName}
                                     passengerPhone={t.passengerPhone}
@@ -428,7 +437,7 @@ export default function TripDetailScreen() {
 
                 {/* ── Actions ── */}
                 <View style={styles.actions}>
-                    {isInProgress && (
+                    {canTrack(booking) && (
                         <Pressable
                             style={styles.trackBtn}
                             onPress={() => router.push({
@@ -474,6 +483,7 @@ export default function TripDetailScreen() {
 // ─── Styles ───────────────────────────────────────────────────────────────────
 
 const styles = StyleSheet.create({
+    offlineNote: { textAlign: 'center', fontSize: 13, fontWeight: '600', color: Colors.text.secondary },
     container: { flex: 1, backgroundColor: Colors.brand.primaryDark },
     inner:     { flex: 1, backgroundColor: Colors.background.secondary },
     content:   { gap: Spacing.md, paddingBottom: Spacing['2xl'] },

@@ -20,6 +20,7 @@ import { useBookingFlowStore } from '@/features/passenger-booking/store/bookingF
 import { bookingService, normalizePhone } from '@/features/passenger-booking/services/bookingService';
 import { toAppError } from '@/features/passenger-booking/utils/errors';
 import { assignSequentialSeats, NotEnoughSeatsError } from '@/features/passenger-booking/services/seatAssignment';
+import { useBackTo } from '@/hooks/useBackTo';
 import { AttemptKey } from '@/lib/attemptKey';
 import type { BookingDTO, CreateBookingDTO } from '@/features/passenger-booking/dtos/bookingDtos';
 import { useRewardsBalance } from '../../../src/features/profile/hooks/useRewardsBalance';
@@ -36,11 +37,12 @@ function isSeatConflictError(err: ReturnType<typeof toAppError>): boolean {
 // ── Booking error → user-friendly message ─────────────────────────────────────
 
 function friendlyBookingError(err: ReturnType<typeof toAppError>): string {
+    if (err.code === 'NETWORK') return err.message;
     const msg  = err.message.toLowerCase();
     const code = (err.code ?? '').toLowerCase();
 
     if (code.includes('seat') || msg.includes('seat') || msg.includes('already booked')) {
-        return 'Those seats were just taken. Please go back and choose different ones.';
+        return err.message; // e.g. "Only 2 seat(s) left on this trip."
     }
     if (msg.includes('pending') || msg.includes('maximum') || code.includes('maxpending')) {
         return 'You already have 2 pending bookings. Complete or cancel one before creating a new one.';
@@ -54,21 +56,10 @@ function friendlyBookingError(err: ReturnType<typeof toAppError>): string {
     if (msg.includes('point') || msg.includes('redeem') || msg.includes('balance')) {
         return 'Could not apply your rewards points. Try booking without the rewards discount.';
     }
-    if (msg.includes('phone') || msg.includes('passenger') || code.includes('passenger')) {
+    if (msg.includes('phone')) {
         return 'A passenger phone number is invalid. Please go back and correct it (+251 9XX or 09XX format).';
     }
-    // 422/400: show server message only when it's readable (not the raw Axios status string)
-    const isRawAxios = /^request failed/i.test(err.message);
-    if ((err.status === 422 || err.status === 400) && err.message && !isRawAxios) {
-        return err.message;
-    }
-    if (err.status === 422) {
-        return 'Booking details are invalid. Please check your passenger information and try again.';
-    }
-    if (err.status === 400) {
-        return 'Invalid booking request. Please go back and review your details.';
-    }
-    return 'Booking failed. Please check your details and try again.';
+    return err.message;
 }
 
 function Row({ label, value, bold }: { label: string; value: string; bold?: boolean }) {
@@ -113,6 +104,7 @@ export default function SummaryScreen() {
 }
 
 function SummaryContent() {
+    const goBack = useBackTo(() => router.navigate('/(tabs)/booking/passengers'));
     const { t, i18n } = useTranslation();
     const f = useBookingFlowStore();
     const createBooking = useCreateBooking();
@@ -125,11 +117,6 @@ function SummaryContent() {
     // Body of the booking already created from this screen, so coming back and
     // confirming again continues to payment instead of booking twice.
     const createdFrom = useRef<string | null>(null);
-
-    const maxEtbDiscount = balance?.etbEquivalent ?? 0;
-    const pointsToRedeem = useRewards && maxEtbDiscount > 0
-        ? Math.round(maxEtbDiscount)
-        : 0;
 
     // The server now prices a booking by the actual distance from the chosen
     // boarding point to the destination (sent as pickupLocationId on create),
@@ -147,9 +134,15 @@ function SummaryContent() {
     // can't still change based on the boarding point. Otherwise show a
     // "calculated at checkout" placeholder instead of a possibly-wrong number.
     const farePerSeat = f.selectedTrip?.fare;
+    // The trip's list price is the best cap available when the final fare isn't known yet.
+    const redeemable  = bookingService.redeemable(
+        balance,
+        farePerSeat != null ? farePerSeat * f.selectedSeats.length : undefined,
+    );
+    const pointsToRedeem = useRewards ? redeemable.points : 0;
     const fareKnown   = farePerSeat != null && !fareMayVaryByPickup;
     const fare        = fareKnown
-        ? bookingService.calculateFare(f.selectedSeats.length, pointsToRedeem, farePerSeat)
+        ? bookingService.calculateFare(f.selectedSeats.length, farePerSeat, useRewards ? redeemable.etb : 0)
         : null;
 
     // If another passenger's booking beat ours to these exact seats between
@@ -251,7 +244,7 @@ function SummaryContent() {
           <View style={styles.inner}>
             {/* Header */}
             <View style={styles.header}>
-                <Pressable onPress={() => router.back()} style={styles.backBtn}>
+                <Pressable onPress={goBack} style={styles.backBtn}>
                     <Text style={styles.backText}>←</Text>
                 </Pressable>
                 <Text style={styles.title}>{t('booking.summary.title')}</Text>
@@ -262,7 +255,7 @@ function SummaryContent() {
                 {/* ── Trip & vehicle ── */}
                 <View style={styles.card}>
                     <Text style={styles.cardTitle}>
-                        {f.origin}  →  {f.destination}
+                        {trip?.route?.originCity || f.origin}  →  {trip?.route?.destinationCity || f.destination}
                     </Text>
                     <View style={styles.cardDivider} />
                     <DetailRow label="Departure"        value={departureDate} />
@@ -306,7 +299,7 @@ function SummaryContent() {
                 )}
 
                 {/* ── Rewards ── */}
-                {maxEtbDiscount > 0 ? (
+                {redeemable.points > 0 ? (
                     <Pressable
                         style={[styles.rewardsCard, useRewards && styles.rewardsCardActive]}
                         onPress={() => setUseRewards((v) => !v)}
@@ -318,7 +311,7 @@ function SummaryContent() {
                             <View>
                                 <Text style={styles.rewardsTitle}>{t('booking.summary.apply_points')}</Text>
                                 <Text style={styles.rewardsSub}>
-                                    {t('booking.summary.your_balance')}: ETB {maxEtbDiscount.toFixed(2)}
+                                    {t('rewards.points', { count: redeemable.points })} = ETB {redeemable.etb.toFixed(2)}
                                 </Text>
                             </View>
                         </View>
@@ -328,7 +321,11 @@ function SummaryContent() {
                     </Pressable>
                 ) : (
                     <View style={styles.noRewardsCard}>
-                        <Text style={styles.noRewardsText}>🎁 {t('booking.summary.no_balance')}</Text>
+                        <Text style={styles.noRewardsText}>
+                            🎁 {balance && balance.pointsBalance > 0
+                                ? `${t('rewards.balance')}: ${t('rewards.points', { count: balance.pointsBalance })} · ${t('rewards.min_to_redeem')}: ${balance.minRedemptionPoints}`
+                                : t('booking.summary.no_balance')}
+                        </Text>
                     </View>
                 )}
 
@@ -338,7 +335,6 @@ function SummaryContent() {
                     {fare != null ? (
                         <>
                             <Row label={t('booking.summary.subtotal')}    value={`ETB ${fare.subtotal}`} />
-                            <Row label={t('booking.summary.service_fee')} value={`ETB ${fare.serviceFee}`} />
                             {useRewards && fare.rewardsDiscount > 0 && (
                                 <Row
                                     label={t('booking.summary.redeem_amount', { amount: fare.rewardsDiscount })}
