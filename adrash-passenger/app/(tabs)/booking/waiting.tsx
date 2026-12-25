@@ -24,7 +24,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Colors, Spacing, BorderRadius, Shadow } from '@/constants';
 import { goToMyTrips, useBackTo } from '@/hooks/useBackTo';
-import { useVerifyPayment } from '@/features/passenger-booking/hooks/usePassengerBooking';
+import { bookingKeys, useVerifyPayment } from '@/features/passenger-booking/hooks/usePassengerBooking';
 import { useBookingFlowStore } from '@/features/passenger-booking/store/bookingFlowStore';
 import { bookingRepository } from '@/features/passenger-booking/repositories/bookingRepository';
 
@@ -61,9 +61,14 @@ function WaitingContent({
     const pending         = useBookingFlowStore((s) => (s.pendingBooking?.id === bookingId ? s.pendingBooking : null));
     const setPending      = useBookingFlowStore((s) => s.setPendingBooking);
 
-    const triesRef    = useRef(0);
-    const [timedOut,  setTimedOut]  = useState(false);
-    const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+    // Kept here, not read from the last request: a new request clears that one's
+    // result, which made the screen flicker between "failed" and "waiting".
+    const [outcome, setOutcome] = useState<'failed' | 'timedOut' | null>(null);
+    const [checkingNow, setCheckingNow] = useState(false); // "Check now" pressed
+    const failedRef     = useRef(false);
+    const timedOutRef   = useRef(false);
+    const intervalRef   = useRef<ReturnType<typeof setInterval> | null>(null);
+    const checkRef      = useRef<Promise<void> | null>(null); // the check in progress
     const navigatingRef = useRef(false); // guard: only navigate once
     const checkingRef   = useRef(false); // guard: only one in-flight confirmation check at a time
 
@@ -95,7 +100,9 @@ function WaitingContent({
             const confirmed = await bookingRepository.detail(bookingId);
             if (confirmed.status !== 'Confirmed') return;
             void queryClient.invalidateQueries({ queryKey: ['bookings'] });
-            void queryClient.invalidateQueries({ queryKey: ['booking', bookingId] });
+            // Not just invalidated: the confirmation screen must not start from
+            // an older, unpaid copy.
+            queryClient.setQueryData(bookingKeys.booking(bookingId), confirmed);
             // The user moved on meanwhile (maybe to another booking): My Trips
             // shows the ticket, don't pull them away.
             if (!navigation.isFocused()) return;
@@ -114,50 +121,60 @@ function WaitingContent({
     // ── Polling ───────────────────────────────────────────────────────────────
     // Runs only while this screen is shown (switching to the wallet app doesn't
     // count as leaving it).
+    const stopPolling = useCallback(() => {
+        if (intervalRef.current) clearInterval(intervalRef.current);
+        intervalRef.current = null;
+    }, []);
+
+    // One check at a time: a slow answer is waited for, not dropped.
+    const { mutateAsync: verifyPayment } = verify;
+    const check = useCallback((): Promise<void> => {
+        if (!transactionId || failedRef.current || navigatingRef.current) return Promise.resolve();
+        checkRef.current ??= (async () => {
+            try {
+                const { status } = await verifyPayment(transactionId);
+                if (status === 'Success') {
+                    await goToConfirmation();
+                } else if (FAILED_STATUSES.has(status)) {
+                    failedRef.current = true;
+                    stopPolling();
+                    setOutcome('failed');
+                }
+            } catch {
+                // No answer: the next check tries again.
+            } finally {
+                checkRef.current = null;
+            }
+        })();
+        return checkRef.current;
+    }, [transactionId, verifyPayment, goToConfirmation, stopPolling]);
+
     useFocusEffect(useCallback(() => {
-        if (!transactionId || navigatingRef.current) return;
-        const txnId = transactionId;
-        triesRef.current = 0;
+        if (!transactionId || navigatingRef.current || failedRef.current || timedOutRef.current) return;
+        let tries = 0;
 
-        function stopPolling() {
-            if (intervalRef.current) clearInterval(intervalRef.current);
-            intervalRef.current = null;
-        }
-
-        function doVerify() {
-            verify.mutate(txnId, {
-                onSuccess: (txn) => {
-                    if (txn.status === 'Success') void goToConfirmation();
-                    else if (FAILED_STATUSES.has(txn.status)) stopPolling();
-                },
-            });
-        }
-
-        // Immediate first check — no 4-second wait on arrival
-        doVerify();
+        void check(); // at once, without waiting for the first interval
 
         intervalRef.current = setInterval(() => {
-            triesRef.current += 1;
-            if (triesRef.current >= MAX_TRIES) {
-                stopPolling();
-                // One last authoritative check before declaring a timeout —
-                // avoids telling the user "timed out" if the payment actually
-                // landed right as the poll window closed.
-                verify.mutate(txnId, {
-                    onSuccess: (txn) => {
-                        if (txn.status === 'Success') void goToConfirmation();
-                        else setTimedOut(true);
-                    },
-                    onError: () => setTimedOut(true),
-                });
-                return;
-            }
-            doVerify();
+            tries += 1;
+            if (tries < MAX_TRIES) { void check(); return; }
+            stopPolling();
+            // One last check before giving up, in case the payment landed just now.
+            void check().then(() => {
+                if (failedRef.current || navigatingRef.current) return;
+                timedOutRef.current = true;
+                setOutcome('timedOut');
+            });
         }, POLL_INTERVAL_MS);
 
         return stopPolling;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [transactionId, goToConfirmation]));
+    }, [transactionId, check, stopPolling]));
+
+    async function checkNow() {
+        setCheckingNow(true);
+        await check();
+        setCheckingNow(false);
+    }
 
     // ── Deep-link listener (adrash://payment/callback) ────────────────────────
     useEffect(() => {
@@ -177,19 +194,18 @@ function WaitingContent({
     }, [goToConfirmation]);
 
     // ── UI ────────────────────────────────────────────────────────────────────
-    const status   = verify.data?.status ?? 'Pending';
-    const isFailed = FAILED_STATUSES.has(status) || timedOut;
+    const isFailed = outcome !== null;
 
     // Leaving doesn't cancel the payment, but paying again could start a second
     // one, so ask first. My Trips shows the ticket once the payment lands.
     useBackTo(() => {
         if (isFailed) { goToMyTrips(); return; }
         Alert.alert(
-            'Payment in progress',
-            'Your payment is still being confirmed. Leaving now could cause issues if you try paying again. Are you sure you want to leave?',
+            t('booking.waiting.leave_title'),
+            t('booking.waiting.leave_body'),
             [
-                { text: 'Stay', style: 'cancel' },
-                { text: 'Leave anyway', style: 'destructive', onPress: () => goToMyTrips() },
+                { text: t('booking.waiting.stay'), style: 'cancel' },
+                { text: t('booking.waiting.leave'), style: 'destructive', onPress: () => goToMyTrips() },
             ],
         );
     });
@@ -212,13 +228,13 @@ function WaitingContent({
                 {/* Status title */}
                 <Text style={[styles.heading, isFailed && styles.headingError]}>
                     {isFailed
-                        ? (timedOut ? 'Payment timed out' : `Payment ${status.toLowerCase()}`)
+                        ? t(outcome === 'timedOut' ? 'booking.waiting.timed_out' : 'booking.waiting.failed')
                         : t('booking.waiting.title')}
                 </Text>
 
                 <Text style={styles.sub}>
                     {isFailed
-                        ? 'The payment did not complete. Please try again.'
+                        ? t(outcome === 'timedOut' ? 'booking.waiting.timed_out_body' : 'booking.waiting.failed_body')
                         : t('booking.waiting.message')}
                 </Text>
 
@@ -232,31 +248,29 @@ function WaitingContent({
                 {/* Expiry */}
                 {!isFailed && minutesLeft !== null && minutesLeft > 0 ? (
                     <Text style={styles.expiry}>
-                        Expires in {minutesLeft} min
+                        {t('booking.waiting.expires_in', { minutes: minutesLeft })}
                     </Text>
                 ) : null}
 
                 {/* Booking reference */}
                 {pending?.bookingReference ? (
                     <View style={styles.refCard}>
-                        <Text style={styles.refLabel}>Booking ref</Text>
+                        <Text style={styles.refLabel}>{t('common.booking_ref')}</Text>
                         <Text style={styles.refValue}>{pending.bookingReference}</Text>
                     </View>
                 ) : null}
 
-                {/* Manual verify */}
-                {!isFailed && (
+                {/* Manual check. Also after a timeout: the money may just be late. */}
+                {outcome !== 'failed' && (
                     <Pressable
                         style={styles.verifyBtn}
-                        onPress={() => transactionId && verify.mutate(transactionId, {
-                            onSuccess: (txn) => { if (txn.status === 'Success') void goToConfirmation(); },
-                        })}
-                        disabled={verify.isPending}
+                        onPress={() => void checkNow()}
+                        disabled={checkingNow}
                     >
-                        {verify.isPending ? (
+                        {checkingNow ? (
                             <ActivityIndicator color={Colors.brand.primary} />
                         ) : (
-                            <Text style={styles.verifyBtnText}>Check now</Text>
+                            <Text style={styles.verifyBtnText}>{t('booking.waiting.check_now')}</Text>
                         )}
                     </Pressable>
                 )}
@@ -267,7 +281,7 @@ function WaitingContent({
                         style={styles.retryBtn}
                         onPress={() => router.replace('/(tabs)/booking/payment')}
                     >
-                        <Text style={styles.retryBtnText}>Try a different method</Text>
+                        <Text style={styles.retryBtnText}>{t('booking.waiting.other_method')}</Text>
                     </Pressable>
                 )}
             </View>

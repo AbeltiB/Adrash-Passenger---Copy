@@ -21,6 +21,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import * as MapLibreGL from '@maplibre/maplibre-react-native';
 import { Colors, Spacing, BorderRadius, Shadow } from '@/constants';
+import { ARROWS } from '@/lib/rtl';
 import { MAP_STYLE_URL, MAP_AVAILABLE } from '@/lib/maps';
 import { useBackTo } from '@/hooks/useBackTo';
 import { MapErrorBoundary } from '@/components/MapErrorBoundary';
@@ -33,10 +34,11 @@ import type { StopDTO } from '@/features/passenger-booking/dtos/bookingDtos';
 // ─── Route timeline ───────────────────────────────────────────────────────────
 
 function RouteFallback({ stops, selectedPickupId }: { stops: StopDTO[]; selectedPickupId?: string | undefined }) {
+    const { t } = useTranslation();
     const sorted = [...stops].sort((a, b) => a.sequenceOrder - b.sequenceOrder);
     return (
         <View style={styles.timelineCard}>
-            <Text style={styles.timelineTitle}>Route Overview</Text>
+            <Text style={styles.timelineTitle}>{t('booking.pickup.route_overview')}</Text>
             {sorted.map((stop, i) => {
                 const isLast     = i === sorted.length - 1;
                 const isSelected = stop.id === selectedPickupId;
@@ -56,8 +58,10 @@ function RouteFallback({ stops, selectedPickupId }: { stops: StopDTO[]; selected
                             </Text>
                             <Text style={styles.timelineStopType}>
                                 {stop.isDropoff
-                                    ? '🏁 Terminal'
-                                    : isSelected ? '✅ Your boarding point' : '🟢 Boarding point'}
+                                    ? `🏁 ${t('booking.pickup.terminal')}`
+                                    : isSelected
+                                    ? `✅ ${t('booking.pickup.your_point')}`
+                                    : `🟢 ${t('booking.pickup.point')}`}
                             </Text>
                         </View>
                     </View>
@@ -198,7 +202,7 @@ function PickupContent() {
     if (q.isLoading) {
         return (
             <SafeAreaView style={styles.container} edges={['top']}>
-                <StateView title="Loading route…" loading />
+                <StateView title={t('booking.pickup.loading')} loading />
             </SafeAreaView>
         );
     }
@@ -206,8 +210,8 @@ function PickupContent() {
         return (
             <SafeAreaView style={styles.container} edges={['top']}>
                 <StateView
-                    title="Could not load stops"
-                    actionLabel="Retry"
+                    title={t('booking.pickup.load_error')}
+                    actionLabel={t('common.retry')}
                     onAction={() => void q.refetch()}
                 />
             </SafeAreaView>
@@ -220,10 +224,10 @@ function PickupContent() {
             {/* ── Header ── */}
             <View style={styles.header}>
                 <Pressable onPress={goBack} style={styles.backBtn}>
-                    <Text style={styles.backText}>←</Text>
+                    <Text style={styles.backText}>{ARROWS.back}</Text>
                 </Pressable>
                 <View style={{ flex: 1 }}>
-                    <Text style={styles.headerTitle}>Choose Boarding Point</Text>
+                    <Text style={styles.headerTitle}>{t('booking.pickup.choose')}</Text>
                     <Text style={styles.headerSub} numberOfLines={1}>
                         {f.selectedTrip?.route?.originCity || f.origin}  →  {f.selectedTrip?.route?.destinationCity || f.destination}
                     </Text>
@@ -293,16 +297,16 @@ function PickupContent() {
                         <View style={styles.mapLegend}>
                             <View style={styles.legendItem}>
                                 <View style={[styles.legendDot, { backgroundColor: Colors.semantic.success }]} />
-                                <Text style={styles.legendText}>Boarding</Text>
+                                <Text style={styles.legendText}>{t('booking.pickup.point')}</Text>
                             </View>
                             <View style={styles.legendItem}>
                                 <View style={[styles.legendDot, { backgroundColor: Colors.semantic.error }]} />
-                                <Text style={styles.legendText}>Terminal</Text>
+                                <Text style={styles.legendText}>{t('booking.pickup.terminal')}</Text>
                             </View>
                             {f.selectedPickup && (
                                 <View style={styles.legendItem}>
                                     <View style={[styles.legendDot, { backgroundColor: Colors.brand.primary }]} />
-                                    <Text style={styles.legendText}>Your stop</Text>
+                                    <Text style={styles.legendText}>{t('booking.pickup.your_point')}</Text>
                                 </View>
                             )}
                         </View>
@@ -317,11 +321,11 @@ function PickupContent() {
                 />
 
                 {/* ── Boarding point selection ── */}
-                <Text style={styles.sectionLabel}>Select your boarding point</Text>
+                <Text style={styles.sectionLabel}>{t('booking.pickup.select')}</Text>
 
                 {pickups.length === 0 ? (
                     <View style={styles.emptyState}>
-                        <Text style={styles.emptyText}>No boarding points available for this route.</Text>
+                        <Text style={styles.emptyText}>{t('booking.pickup.none')}</Text>
                     </View>
                 ) : (
                     pickups.map((p) => {
@@ -365,7 +369,7 @@ function PickupContent() {
                         <Text style={styles.destinationIconText}>🏁</Text>
                     </View>
                     <View style={{ flex: 1 }}>
-                        <Text style={styles.destinationLabel}>Your destination (fixed)</Text>
+                        <Text style={styles.destinationLabel}>{t('booking.pickup.destination')}</Text>
                         <Text style={styles.destinationName}>
                             {f.selectedDropoff?.name ?? (f.selectedTrip?.route?.destinationCity || f.destination)}
                         </Text>
@@ -381,7 +385,7 @@ function PickupContent() {
                         onPress={() => router.push('/(tabs)/search/results')}
                         accessibilityRole="button"
                     >
-                        <Text style={styles.changeTripBtnText}>← Choose another trip</Text>
+                        <Text style={styles.changeTripBtnText}>{ARROWS.back} {t('booking.pickup.other_trip')}</Text>
                     </Pressable>
                 )}
 
@@ -399,7 +403,7 @@ function PickupContent() {
                         </View>
                     ) : (
                         <Text style={styles.continueBtnText}>
-                            {canContinue ? 'Continue  →' : 'Select a boarding point'}
+                            {canContinue ? `${t('common.continue')}  ${ARROWS.next}` : t('booking.pickup.select')}
                         </Text>
                     )}
                 </Pressable>

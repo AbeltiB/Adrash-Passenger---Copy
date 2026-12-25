@@ -21,7 +21,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Colors, Spacing, BorderRadius, Shadow } from '@/constants';
 import { useBookingDetail } from '@/features/passenger-booking/hooks/usePassengerBooking';
 import { useBookingFlowStore } from '@/features/passenger-booking/store/bookingFlowStore';
-import { ticketQr } from '@/features/passenger-booking/utils/tickets';
+import { hasTicket, ticketQr } from '@/features/passenger-booking/utils/tickets';
 import { goToMyTrips, useBackTo } from '@/hooks/useBackTo';
 import { QRCode } from '@/components/QRCode';
 import {
@@ -29,25 +29,8 @@ import {
     saveTicketAsPDF,
     type TicketData,
 } from '@/lib/ticketDownload';
-import { formatDateTimeForLang, formatEthiopianDateTime } from '@/utils/date';
+import { formatDateTimeForLang, formatEthiopianDateTime, safeFormat } from '@/utils/date';
 import { SANTIMPAY_PARTNERS } from '@/features/passenger-booking/services/paymentService';
-
-// ── Formatting helpers ────────────────────────────────────────────────────────
-
-function safeFormatDateTime(iso: string | null | undefined, lang: string): string {
-    if (!iso) return '—';
-    try { return formatDateTimeForLang(iso, lang); } catch { return iso; }
-}
-
-function safeFormatEthiopian(iso: string | null | undefined): string {
-    if (!iso) return '—';
-    try { return formatEthiopianDateTime(iso); } catch { return iso; }
-}
-
-function safePurchaseDate(iso: string | null | undefined, lang: string): string {
-    if (!iso) return new Date().toLocaleString();
-    try { return formatDateTimeForLang(iso, lang); } catch { return iso; }
-}
 
 // ── InfoRow helper ────────────────────────────────────────────────────────────
 
@@ -108,14 +91,14 @@ function ReceiptCard(p: ReceiptCardProps) {
             <View style={rcStyles.header}>
                 <Text style={rcStyles.brand}>ADRASH</Text>
                 <Text style={rcStyles.brandAm}>አድራሽ</Text>
-                <Text style={rcStyles.headerSub}>Official Travel Receipt</Text>
+                <Text style={rcStyles.headerSub}>{t('ticket.official')}</Text>
                 <View style={rcStyles.badge}>
-                    <Text style={rcStyles.badgeText}>✓  BOOKING CONFIRMED</Text>
+                    <Text style={rcStyles.badgeText}>✓  {t('ticket.confirmed')}</Text>
                 </View>
                 {isGroup && (
                     <View style={rcStyles.groupBadge}>
                         <Text style={rcStyles.groupBadgeText}>
-                            Passenger {p.passengerIndex} of {p.passengerCount}
+                            {t('common.passenger_of', { n: p.passengerIndex, total: p.passengerCount })}
                         </Text>
                     </View>
                 )}
@@ -124,11 +107,11 @@ function ReceiptCard(p: ReceiptCardProps) {
             {/* Ref + purchase date */}
             <View style={rcStyles.refBar}>
                 <View>
-                    <Text style={rcStyles.refLabel}>BOOKING REFERENCE</Text>
+                    <Text style={rcStyles.refLabel}>{t('common.booking_ref')}</Text>
                     <Text style={rcStyles.refValue}>{p.bookingRef}</Text>
                 </View>
                 <View style={{ alignItems: 'flex-end' }}>
-                    <Text style={rcStyles.purchLabel}>PURCHASED</Text>
+                    <Text style={rcStyles.purchLabel}>{t('ticket.purchased')}</Text>
                     <Text style={rcStyles.purchValue}>{p.purchasedAt}</Text>
                 </View>
             </View>
@@ -141,7 +124,7 @@ function ReceiptCard(p: ReceiptCardProps) {
             {/* This passenger + seat */}
             <View style={rcStyles.passengerBar}>
                 <Text style={rcStyles.passengerName}>{p.passengerName}</Text>
-                <Text style={rcStyles.passengerSeat}>Seat {p.seat}</Text>
+                <Text style={rcStyles.passengerSeat}>{t('booking.passengers.seat_label', { number: p.seat })}</Text>
             </View>
 
             {/* Always a server-signed code (see ticketQr). */}
@@ -150,13 +133,13 @@ function ReceiptCard(p: ReceiptCardProps) {
                     <>
                         <QRCode value={p.qrData} size={180} padding={10} />
                         <Text style={rcStyles.qrPrompt}>
-                            {p.qrShared ? t('trips.group_qr') : "This passenger's own boarding pass — show at boarding"}
+                            {p.qrShared ? t('trips.group_qr') : t('ticket.own_pass')}
                         </Text>
                     </>
                 ) : (
                     <View style={rcStyles.qrPending}>
-                        <Text style={rcStyles.qrPendingText}>QR code not ready yet</Text>
-                        <Text style={rcStyles.qrPendingSub}>Pull to refresh, or check My Trips shortly.</Text>
+                        <Text style={rcStyles.qrPendingText}>{t('ticket.qr_pending')}</Text>
+                        <Text style={rcStyles.qrPendingSub}>{t('ticket.qr_pending_sub')}</Text>
                     </View>
                 )}
             </View>
@@ -165,64 +148,64 @@ function ReceiptCard(p: ReceiptCardProps) {
 
             {/* Trip details */}
             <View style={rcStyles.section}>
-                <Text style={rcStyles.secTitle}>TRIP DETAILS</Text>
-                <InfoRow label="Departure"            value={p.departureTime} />
-                <InfoRow label="Departure (Ethiopian)" value={p.departureEthiopian} />
-                {p.driverName ? <InfoRow label="Driver"  value={p.driverName} /> : null}
-                {p.busLabel   ? <InfoRow label="Vehicle" value={p.busLabel}   /> : null}
+                <Text style={rcStyles.secTitle}>{t('ticket.trip_details')}</Text>
+                <InfoRow label={t('common.departure')} value={p.departureTime} />
+                <InfoRow label={t('ticket.departure_ethiopian')} value={p.departureEthiopian} />
+                {p.driverName ? <InfoRow label={t('common.driver')} value={p.driverName} /> : null}
+                {p.busLabel   ? <InfoRow label={t('common.vehicle')} value={p.busLabel}   /> : null}
             </View>
 
             {/* Boarding */}
             <View style={rcStyles.section}>
-                <Text style={rcStyles.secTitle}>BOARDING</Text>
-                <InfoRow label="Pickup point" value={p.pickup}  />
-                <InfoRow label="Drop-off"     value={p.dropoff} />
+                <Text style={rcStyles.secTitle}>{t('common.boarding')}</Text>
+                <InfoRow label={t('common.pickup_point')} value={p.pickup}  />
+                <InfoRow label={t('common.dropoff')} value={p.dropoff} />
             </View>
 
             {/* Fare — shared across the whole booking, paid as one transaction */}
             <View style={rcStyles.section}>
                 <Text style={rcStyles.secTitle}>
-                    {isGroup ? `FARE BREAKDOWN — GROUP TOTAL (${p.passengerCount} PASSENGERS)` : 'FARE BREAKDOWN'}
+                    {t('ticket.fare')}{isGroup ? ` · ${t('ticket.group_total')}` : ''}
                 </Text>
                 {p.subtotal > 0 && (
                     <InfoRow
-                        label={`Fare (${p.passengerCount} seat${p.passengerCount !== 1 ? 's' : ''})`}
+                        label={`${t('ticket.fare_label')} · ${t('common.seats_n', { n: p.passengerCount })}`}
                         value={`ETB ${p.subtotal.toFixed(2)}`}
                     />
                 )}
                 {p.serviceFee > 0 && (
-                    <InfoRow label="Service fee" value={`ETB ${p.serviceFee.toFixed(2)}`} />
+                    <InfoRow label={t('booking.summary.service_fee')} value={`ETB ${p.serviceFee.toFixed(2)}`} />
                 )}
                 {p.rewardsDiscount > 0 && (
                     <View style={[rowStyles.row, { borderBottomWidth: 0 }]}>
-                        <Text style={rowStyles.label}>Rewards discount</Text>
+                        <Text style={rowStyles.label}>{t('ticket.rewards_discount')}</Text>
                         <Text style={[rowStyles.value, { color: Colors.semantic.success }]}>
                             −ETB {p.rewardsDiscount.toFixed(2)}
                         </Text>
                     </View>
                 )}
                 <View style={rcStyles.totalRow}>
-                    <Text style={rcStyles.totalLabel}>{isGroup ? 'TOTAL PAID (WHOLE GROUP)' : 'TOTAL PAID'}</Text>
+                    <Text style={rcStyles.totalLabel}>{t('ticket.total_paid')}{isGroup ? ` · ${t('ticket.group_total')}` : ''}</Text>
                     <Text style={rcStyles.totalValue}>ETB {p.totalFare.toFixed(2)}</Text>
                 </View>
-                {isGroup && <InfoRow label="Paid together as" value="One transaction" />}
+                {isGroup && <Text style={rcStyles.groupNote}>{t('ticket.paid_together')}</Text>}
             </View>
 
             {/* Payment */}
             <View style={[rcStyles.section, { borderBottomWidth: 0 }]}>
-                <Text style={rcStyles.secTitle}>PAYMENT</Text>
-                <InfoRow label="Method" value={p.paymentMethod} />
+                <Text style={rcStyles.secTitle}>{t('ticket.payment')}</Text>
+                <InfoRow label={t('ticket.method')} value={p.paymentMethod} />
                 <View style={[rowStyles.row, { borderBottomWidth: 0 }]}>
-                    <Text style={rowStyles.label}>Status</Text>
-                    <Text style={[rowStyles.value, { color: Colors.semantic.success }]}>✓ Confirmed</Text>
+                    <Text style={rowStyles.label}>{t('ticket.status')}</Text>
+                    <Text style={[rowStyles.value, { color: Colors.semantic.success }]}>✓ {t('trips.status.Confirmed')}</Text>
                 </View>
             </View>
 
             {/* Footer */}
             <View style={rcStyles.footer}>
                 <Text style={rcStyles.footerText}>
-                    This is {p.passengerName}'s official Adrash digital travel receipt.{'\n'}
-                    Present this QR code or the booking reference when boarding.
+                    {t('ticket.footer', { name: p.passengerName })}{'\n'}
+                    {t('ticket.footer_show')}
                 </Text>
                 <Text style={rcStyles.footerBrand}>ADRASH  ·  አድራሽ  ·  adrash.et</Text>
             </View>
@@ -316,6 +299,8 @@ const rcStyles = StyleSheet.create({
     totalLabel: { fontSize: 14, fontWeight: '800', color: '#111827', letterSpacing: 0.3 },
     totalValue: { fontSize: 20, fontWeight: '900', color: BLUE },
 
+    groupNote:  { color: '#6B7280', fontSize: 12, marginTop: 8 },
+
     footer: {
         backgroundColor: '#F9FAFB', paddingVertical: 14, paddingHorizontal: 20,
         alignItems: 'center', gap: 6,
@@ -364,11 +349,11 @@ export default function ConfirmationScreen() {
     // passenger would recognize — show the downstream rail they actually paid
     // through (Telebirr / CBE Birr / M-Pesa) instead.
     const partnerInfo   = SANTIMPAY_PARTNERS.find((p) => p.partner === flow.selectedSantimPayPartner);
-    const paymentMethod = partnerInfo?.label ?? flow.selectedPaymentMethod ?? 'Mobile Payment';
-    const purchasedAt   = safePurchaseDate(booking?.createdAt, lang);
+    const paymentMethod = partnerInfo?.label ?? flow.selectedPaymentMethod ?? t('booking.payment.method');
+    const purchasedAt   = safeFormat(booking?.createdAt, (d) => formatDateTimeForLang(d, lang));
 
-    const departureTime      = safeFormatDateTime(trip?.departureTime, lang);
-    const departureEthiopian = safeFormatEthiopian(trip?.departureTime);
+    const departureTime      = safeFormat(trip?.departureTime, (d) => formatDateTimeForLang(d, lang));
+    const departureEthiopian = safeFormat(trip?.departureTime, formatEthiopianDateTime);
 
     // Each passenger already carries their own qrCode/seatNumber once the
     // booking is Confirmed (see mapBooking); before that (or if the live
@@ -384,7 +369,7 @@ export default function ConfirmationScreen() {
         bookingRef,
         qrData: qrs[i]?.qr ?? null,
         qrShared: qrs[i]?.shared ?? false,
-        passengerName: p.fullName || `Passenger ${i + 1}`,
+        passengerName: p.fullName || t('common.passenger_n', { n: i + 1 }),
         passengerIndex: i + 1,
         passengerCount,
         seat: String(p.seatNumber ?? seatsArr[i] ?? '—'),
@@ -409,8 +394,8 @@ export default function ConfirmationScreen() {
 
     // Booking finished: leave for My Trips and start the next one clean.
     function done() {
-        flow.resetFlow();
         goToMyTrips();
+        flow.resetFlow();
     }
     useBackTo(done);
 
@@ -469,12 +454,8 @@ export default function ConfirmationScreen() {
     // says so. waiting.tsx already checks this before navigating here, but
     // this screen is also reachable by back-navigation or a stale deep link,
     // so it re-checks independently rather than trusting how it was reached.
-    const nonConfirmedStatus = booking?.status && booking.status !== 'Confirmed'
-        && booking.status !== 'CheckedIn' && booking.status !== 'Completed'
-        ? booking.status
-        : null;
-
-    if (nonConfirmedStatus) {
+    // With no booking at all (a stale link, or already finished) neither.
+    if (!booking || !hasTicket(booking)) {
         return (
             <SafeAreaView style={styles.container} edges={['top']}>
                 <View style={styles.inner}>
@@ -482,18 +463,18 @@ export default function ConfirmationScreen() {
                         <View style={[styles.successCircle, { backgroundColor: Colors.semantic.errorLight }]}>
                             <Text style={[styles.checkmark, { color: Colors.semantic.error }]}>!</Text>
                         </View>
-                        <Text style={styles.title}>Not confirmed yet</Text>
+                        <Text style={styles.title}>{t('booking.confirmation.not_yet')}</Text>
                         <Text style={styles.subtitle}>
-                            {nonConfirmedStatus === 'Cancelled'
-                                ? 'This booking was cancelled, so no ticket is available.'
-                                : "We couldn't confirm this booking's payment. Check its status in My Trips before boarding."}
+                            {booking?.status === 'Cancelled'
+                                ? t('booking.confirmation.cancelled')
+                                : t('booking.confirmation.unconfirmed')}
                         </Text>
                         <Pressable
                             style={styles.doneBtn}
                             onPress={() => goToMyTrips()}
                             accessibilityRole="button"
                         >
-                            <Text style={styles.doneBtnText}>View My Trips</Text>
+                            <Text style={styles.doneBtnText}>{t('booking.confirmation.my_trips')}</Text>
                         </Pressable>
                     </View>
                 </View>
@@ -510,13 +491,13 @@ export default function ConfirmationScreen() {
                     <View style={styles.successCircle}>
                         <Text style={styles.checkmark}>✓</Text>
                     </View>
-                    <Text style={styles.title}>Booking Confirmed!</Text>
+                    <Text style={styles.title}>{t('booking.confirmation.title')}</Text>
                     <Text style={styles.subtitle}>
                         {groupQr
                             ? t('trips.group_qr')
                             : passengerCount > 1
-                            ? `${passengerCount} tickets are ready — each passenger has their own QR code below.`
-                            : 'Your ticket is ready. Show the QR code to board your bus.'}
+                            ? t('booking.confirmation.tickets_ready')
+                            : t('booking.confirmation.ticket_ready')}
                     </Text>
 
                     {/* ── One full receipt per passenger, each independently
@@ -544,7 +525,7 @@ export default function ConfirmationScreen() {
                                     >
                                         {isDownloadingThis('image')
                                             ? <ActivityIndicator color={Colors.brand.primary} size="small" />
-                                            : <Text style={styles.dlBtnText}>⬇  Save as Image</Text>
+                                            : <Text style={styles.dlBtnText}>⬇  {t('ticket.save_image')}</Text>
                                         }
                                     </Pressable>
                                     <Pressable
@@ -554,7 +535,7 @@ export default function ConfirmationScreen() {
                                     >
                                         {isDownloadingThis('pdf')
                                             ? <ActivityIndicator color={Colors.brand.primary} size="small" />
-                                            : <Text style={styles.dlBtnText}>⬇  Save as PDF</Text>
+                                            : <Text style={styles.dlBtnText}>⬇  {t('ticket.save_pdf')}</Text>
                                         }
                                     </Pressable>
                                 </View>
@@ -568,7 +549,7 @@ export default function ConfirmationScreen() {
                         onPress={done}
                         accessibilityRole="button"
                     >
-                        <Text style={styles.doneBtnText}>View My Trips</Text>
+                        <Text style={styles.doneBtnText}>{t('booking.confirmation.my_trips')}</Text>
                     </Pressable>
 
                     <View style={{ height: Spacing.xl }} />

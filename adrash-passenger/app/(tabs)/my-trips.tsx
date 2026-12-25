@@ -24,6 +24,7 @@ import { bookingRepository } from '@/features/passenger-booking/repositories/boo
 import { useBookingFlowStore } from '@/features/passenger-booking/store/bookingFlowStore';
 import { canTrack, hasTicket as isTicketed, ticketQr } from '@/features/passenger-booking/utils/tickets';
 import type { TripsTab } from '@/hooks/useBackTo';
+import { formatDateTimeForLang, safeFormat } from '@/utils/date';
 import { QRCode } from '@/components/QRCode';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -73,18 +74,19 @@ function useTabBookings(tab: Tab) {
 // ─── Status badge ──────────────────────────────────────────────────────────────
 
 function StatusBadge({ status }: { status: BookingStatusDTO }) {
-    const map: Record<BookingStatusDTO, { label: string; bg: string; fg: string }> = {
-        Confirmed:  { label: 'Confirmed',   bg: Colors.semantic.successLight, fg: Colors.semantic.success },
-        CheckedIn:  { label: 'Checked in',  bg: Colors.semantic.infoLight,    fg: Colors.semantic.info },
-        Completed:  { label: 'Completed',   bg: Colors.neutral.gray100,       fg: Colors.neutral.gray500 },
-        Pending:    { label: 'Pending',     bg: Colors.semantic.warningLight,  fg: Colors.semantic.warning },
-        Cancelled:  { label: 'Cancelled',   bg: Colors.semantic.errorLight,   fg: Colors.semantic.error },
-        NoShow:     { label: 'No-show',     bg: Colors.semantic.errorLight,   fg: Colors.semantic.error },
+    const { t: tFn } = useTranslation();
+    const map: Record<BookingStatusDTO, { bg: string; fg: string }> = {
+        Confirmed:  { bg: Colors.semantic.successLight, fg: Colors.semantic.success },
+        CheckedIn:  { bg: Colors.semantic.infoLight,    fg: Colors.semantic.info },
+        Completed:  { bg: Colors.neutral.gray100,       fg: Colors.neutral.gray500 },
+        Pending:    { bg: Colors.semantic.warningLight,  fg: Colors.semantic.warning },
+        Cancelled:  { bg: Colors.semantic.errorLight,   fg: Colors.semantic.error },
+        NoShow:     { bg: Colors.semantic.errorLight,   fg: Colors.semantic.error },
     };
     const c = map[status] ?? map.Pending;
     return (
         <View style={[styles.badge, { backgroundColor: c.bg }]}>
-            <Text style={[styles.badgeText, { color: c.fg }]}>{c.label}</Text>
+            <Text style={[styles.badgeText, { color: c.fg }]}>{tFn(`trips.status.${status}`, { defaultValue: status })}</Text>
         </View>
     );
 }
@@ -148,16 +150,11 @@ function PendingPayment({ booking }: { booking: BookingDTO }) {
 // ─── Booking card ──────────────────────────────────────────────────────────────
 
 function BookingCard({ booking, tab }: { booking: BookingDTO; tab: Tab }) {
-    const { t: tFn } = useTranslation();
+    const { t: tFn, i18n } = useTranslation();
     const route  = booking.trip?.route;
     const driver = booking.trip?.driver;
     const bus    = booking.trip?.bus;
-    const depTime = booking.trip?.departureTime
-        ? new Date(booking.trip.departureTime).toLocaleString('en-ET', {
-              weekday: 'short', month: 'short', day: 'numeric',
-              hour: '2-digit', minute: '2-digit',
-          })
-        : '—';
+    const depTime = safeFormat(booking.trip?.departureTime, (d) => formatDateTimeForLang(d, i18n.language));
 
     const driverName  = driver?.fullName ?? driver?.name ?? null;
     const busLabel    = [bus?.model, bus?.plateNumber].filter(Boolean).join('  ·  ') || null;
@@ -185,7 +182,7 @@ function BookingCard({ booking, tab }: { booking: BookingDTO; tab: Tab }) {
             {/* Route + status */}
             <View style={styles.cardHeader}>
                 <Text style={styles.routeText}>
-                    {route?.originCity ?? 'Origin'} → {route?.destinationCity ?? 'Destination'}
+                    {route?.originCity ?? tFn('common.origin')} → {route?.destinationCity ?? tFn('common.destination')}
                 </Text>
                 <StatusBadge status={booking.status} />
             </View>
@@ -193,9 +190,8 @@ function BookingCard({ booking, tab }: { booking: BookingDTO; tab: Tab }) {
             <Text style={styles.cardMeta}>{depTime}</Text>
 
             <Text style={styles.cardSub}>
-                Ref: <Text style={styles.refText}>{booking.bookingReference}</Text>
-                {'  ·  '}Seat{booking.seatNumbers.length > 1 ? 's' : ''}{' '}
-                {booking.seatNumbers.join(', ')}
+                {tFn('common.ref')}: <Text style={styles.refText}>{booking.bookingReference}</Text>
+                {'  ·  '}{tFn('common.seats_n', { n: booking.seatNumbers.join(', ') })}
             </Text>
 
             <Text style={styles.fareText}>
@@ -223,14 +219,14 @@ function BookingCard({ booking, tab }: { booking: BookingDTO; tab: Tab }) {
             {/* Pickup + drop-off */}
             <View style={styles.boardingSection}>
                 <View style={styles.boardingRow}>
-                    <Text style={styles.boardingLabel}>Pickup</Text>
+                    <Text style={styles.boardingLabel}>{tFn('common.pickup_point')}</Text>
                     <Text style={styles.boardingValue} numberOfLines={1}>
                         {pickupName ?? '—'}
                     </Text>
                 </View>
                 <View style={styles.boardingDivider} />
                 <View style={styles.boardingRow}>
-                    <Text style={styles.boardingLabel}>Drop-off</Text>
+                    <Text style={styles.boardingLabel}>{tFn('common.dropoff')}</Text>
                     <Text style={styles.boardingValue} numberOfLines={1}>
                         {dropoffName ?? '—'}
                     </Text>
@@ -248,12 +244,12 @@ function BookingCard({ booking, tab }: { booking: BookingDTO; tab: Tab }) {
                 </>
             ) : passengerCount > 1 ? (
                 <Text style={styles.multiTicketNote}>
-                    🎫 {passengerCount} separate tickets — open "View ticket" for each passenger's own QR
+                    {tFn('trips.separate_tickets', { n: passengerCount })}
                 </Text>
             ) : qrData ? (
                 <QRCode value={qrData} size={100} padding={6} />
             ) : tab === 'upcoming' ? (
-                <Text style={styles.qrPendingText}>QR code not ready yet — pull to refresh shortly.</Text>
+                <Text style={styles.qrPendingText}>{tFn('ticket.qr_pending')}</Text>
             ) : null}
 
             {/* Refund status (cancelled/past) */}
@@ -288,12 +284,12 @@ function BookingCard({ booking, tab }: { booking: BookingDTO; tab: Tab }) {
                         style={styles.primaryBtn}
                         onPress={() => router.push({ pathname: '/reviews/[bookingId]', params: { bookingId: booking.id } })}
                     >
-                        <Text style={styles.primaryBtnText}>Rate this trip  ★</Text>
+                        <Text style={styles.primaryBtnText}>{tFn('trips.write_review')}</Text>
                     </Pressable>
                 )}
 
                 {booking.status === 'Completed' && booking.hasReview && (
-                    <Text style={styles.reviewedText}>✓ Reviewed</Text>
+                    <Text style={styles.reviewedText}>{tFn('trips.reviewed')}</Text>
                 )}
 
                 {tab === 'upcoming' && (
@@ -312,7 +308,7 @@ function BookingCard({ booking, tab }: { booking: BookingDTO; tab: Tab }) {
                         params: { id: booking.id, fromTab: tab },
                     })}
                 >
-                    <Text style={styles.ghostBtnText}>View ticket</Text>
+                    <Text style={styles.ghostBtnText}>{tFn('trips.view_ticket')}</Text>
                 </Pressable>}
             </View>
         </View>

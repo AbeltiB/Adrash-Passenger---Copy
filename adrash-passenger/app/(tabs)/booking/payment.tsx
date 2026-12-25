@@ -31,6 +31,7 @@ import { useBookingFlowStore } from '@/features/passenger-booking/store/bookingF
 import { useAuthStore } from '@/features/auth/store/authStore';
 import { errorMessage } from '@/features/passenger-booking/utils/errors';
 import { goToMyTrips, useBackTo } from '@/hooks/useBackTo';
+import { ARROWS } from '@/lib/rtl';
 import { AttemptKey } from '@/lib/attemptKey';
 import { uuidv4 } from '@/lib/id';
 import {
@@ -198,7 +199,7 @@ function PaymentContent() {
                 {/* Header */}
                 <View style={styles.header}>
                     <Pressable onPress={goBack} style={styles.backBtn}>
-                        <Text style={styles.backText}>←</Text>
+                        <Text style={styles.backText}>{ARROWS.back}</Text>
                     </Pressable>
                     <Text style={styles.title}>{t('booking.payment.title')}</Text>
                 </View>
@@ -209,10 +210,10 @@ function PaymentContent() {
                 >
                     {/* ── Amount due ── */}
                     <View style={styles.amountCard}>
-                        <Text style={styles.amountLabel}>Total amount due</Text>
+                        <Text style={styles.amountLabel}>{t('booking.payment.total_due')}</Text>
                         <Text style={styles.amountValue}>ETB {totalEtb.toFixed(2)}</Text>
                         <Text style={styles.amountSub}>
-                            {seatCount} seat(s) · {origin} → {destination}
+                            {t('common.seats_n', { n: seatCount })} · {origin} → {destination}
                         </Text>
                     </View>
 
@@ -233,13 +234,13 @@ function PaymentContent() {
                                     <View style={{ flex: 1 }}>
                                         <View style={styles.partnerTitleRow}>
                                             <Text style={styles.partnerLabel}>{p.label}</Text>
-                                            {p.badge && (
+                                            {p.popular && (
                                                 <View style={styles.badge}>
-                                                    <Text style={styles.badgeText}>{p.badge}</Text>
+                                                    <Text style={styles.badgeText}>{t('booking.payment.popular')}</Text>
                                                 </View>
                                             )}
                                         </View>
-                                        <Text style={styles.partnerDesc}>{p.description}</Text>
+                                        <Text style={styles.partnerDesc}>{t(`booking.payment.partner.${p.partner}.description`)}</Text>
                                     </View>
                                 </View>
                                 <View style={[styles.radio, active && styles.radioActive]}>
@@ -264,7 +265,7 @@ function PaymentContent() {
                                     placeholder="+251 9XX XXX XXX"
                                     placeholderTextColor={Colors.text.disabled}
                                     maxLength={15}
-                                    accessibilityLabel="Payment account phone number"
+                                    accessibilityLabel={t('booking.payment.account_a11y')}
                                 />
                                 {showAccountRefError && (
                                     <Text style={styles.accountRefError}>
@@ -275,7 +276,7 @@ function PaymentContent() {
 
                             <View style={styles.instructionCard}>
                                 <Text style={styles.instructionText}>
-                                    {selectedInfo.instructions}
+                                    {t(`booking.payment.partner.${selectedInfo.partner}.instructions`)}
                                 </Text>
                             </View>
                         </>

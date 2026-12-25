@@ -35,6 +35,7 @@ import {
 import type { NotificationPreferenceDto } from '../../src/api/types';
 import type { Language } from '../../src/types';
 import { changeLanguage } from '../../src/lib/i18n';
+import { ARROWS, LTR, applyDirection } from '../../src/lib/rtl';
 import { LANGUAGES, toApiLanguage } from '../../src/lib/languages';
 import { MMKVKeys } from '../../src/constants/mmkvKeys';
 import { writeString, readBoolean, writeBoolean } from '../../src/lib/storage';
@@ -73,7 +74,7 @@ function PinBoxInput({
     const inputRef = useRef<TextInput>(null);
     return (
         <Pressable onPress={() => inputRef.current?.focus()} style={pinBoxStyles.wrapper}>
-            <View style={pinBoxStyles.row}>
+            <View style={[pinBoxStyles.row, LTR]}>
                 {Array.from({ length: PIN_LENGTH }).map((_, i) => (
                     <View
                         key={i}
@@ -191,11 +192,11 @@ export default function ProfileTab() {
     function handlePinNext() {
         setPinError(null);
         if (pinPhase === 'current') {
-            if (pinCurrent.length < PIN_LENGTH) { setPinError('Enter your 6-digit PIN.'); return; }
+            if (pinCurrent.length < PIN_LENGTH) { setPinError(t('profile.pin_enter')); return; }
             setPinPhase('new');
             setPinNew('');
         } else if (pinPhase === 'new') {
-            if (pinNew.length < PIN_LENGTH) { setPinError('PIN must be 6 digits.'); return; }
+            if (pinNew.length < PIN_LENGTH) { setPinError(t('profile.pin_length')); return; }
             setPinPhase('confirm');
             setPinConfirm('');
         } else {
@@ -230,6 +231,8 @@ export default function ProfileTab() {
         updateProfile(
             { preferredLanguage: toApiLanguage(lang) },
             {
+                // Switching to or from Arabic restarts the app: only after the save.
+                onSuccess: () => { applyDirection(lang); },
                 onError: () => {
                     // The local UI switch already happened and stays in
                     // effect — rolling it back here would undo something
@@ -238,7 +241,12 @@ export default function ProfileTab() {
                     // the backend doesn't recognise this language code yet).
                     // Surface a soft notice instead of silently leaving the
                     // account's SMS-language preference out of sync forever.
-                    Alert.alert(t('common.error'), t('profile.language_sync_error'));
+                    Alert.alert(
+                        t('common.error'),
+                        t('profile.language_sync_error'),
+                        [{ text: t('common.done'), onPress: () => { applyDirection(lang); } }],
+                        { cancelable: false },
+                    );
                 },
             },
         );
@@ -258,7 +266,7 @@ export default function ProfileTab() {
 
     async function shareReferral() {
         if (!referral?.shareLink) return;
-        await Share.share({ message: `Join me on Adrash! ${referral.shareLink}` });
+        await Share.share({ message: t('profile.referral_share', { code: referral.code ?? '', link: referral.shareLink }) });
     }
 
     function confirmDelete() {
@@ -349,13 +357,12 @@ export default function ProfileTab() {
                         <>
                             <Text style={styles.balanceLabel}>{t('profile.balance_label')}</Text>
                             <View style={styles.balanceRow}>
-                                <Text style={styles.balanceValue}>
-                                    {balance?.pointsBalance.toLocaleString() ?? '0'}
+                                <Text style={styles.balanceValue} numberOfLines={1} adjustsFontSizeToFit>
+                                    {t('common.reward_points', { n: balance?.pointsBalance.toLocaleString() ?? '0' })}
                                 </Text>
-                                <Text style={styles.balanceUnit}> pts</Text>
                             </View>
                             <Text style={styles.balanceEquiv}>
-                                ≈ ETB {balance?.etbEquivalent.toFixed(2) ?? '0.00'} in discounts
+                                {t('profile.in_discounts', { amount: balance?.etbEquivalent.toFixed(2) ?? '0.00' })}
                             </Text>
                         </>
                     )}
@@ -369,8 +376,9 @@ export default function ProfileTab() {
                     ) : (
                         <>
                             <Text style={styles.refSub}>
-                                Earned {referral?.totalPointsEarned ?? 0} pts from{' '}
-                                {referral?.timesUsed ?? 0} referrals
+                                {t('profile.referral_stats', {
+                                    friends: referral?.timesUsed ?? 0, points: referral?.totalPointsEarned ?? 0,
+                                })}
                             </Text>
                             <View style={styles.refRow}>
                                 <View style={styles.refCodeBox}>
@@ -396,8 +404,8 @@ export default function ProfileTab() {
                     ) : !notifPrefs || notifPrefs.length === 0 ? (
                         <View style={styles.emptyPrefsBox}>
                             <Text style={styles.emptyPrefsIcon}>🔔</Text>
-                            <Text style={styles.emptyPrefsTitle}>No preferences configured</Text>
-                            <Text style={styles.emptyPrefsSub}>Your notification settings will appear here once the server has configured your preferences.</Text>
+                            <Text style={styles.emptyPrefsTitle}>{t('profile.no_prefs')}</Text>
+                            <Text style={styles.emptyPrefsSub}>{t('profile.no_prefs_sub')}</Text>
                         </View>
                     ) : (
                         notifPrefs.map((pref, i) => (
@@ -408,8 +416,10 @@ export default function ProfileTab() {
                                 <View style={{ flex: 1 }}>
                                     <Text style={styles.prefLabel}>
                                         {pref.channel === 'InApp' ? '📱' : '💬'}{' '}
-                                        {pref.eventType ?? t('profile.all_notifications')}{' '}
-                                        <Text style={styles.prefChannel}>({pref.channel})</Text>
+                                        {pref.eventType
+                                            ? t(`notifications.event.${pref.eventType}`, { defaultValue: pref.eventType })
+                                            : t('profile.all_notifications')}{' '}
+                                        <Text style={styles.prefChannel}>({t(`notifications.channel.${pref.channel}`, { defaultValue: pref.channel })})</Text>
                                     </Text>
                                 </View>
                                 <Switch
@@ -431,7 +441,7 @@ export default function ProfileTab() {
                             <Text style={styles.rowLabel}>{t('profile.language')}</Text>
                             <Text style={styles.rowSub}>{currentLangLabel}</Text>
                         </View>
-                        <Text style={styles.rowChev}>{langPickerOpen ? '∨' : '›'}</Text>
+                        <Text style={styles.rowChev}>{langPickerOpen ? '∨' : ARROWS.chevron}</Text>
                     </Pressable>
                     {langPickerOpen && (
                         <View style={styles.inlineLangPicker}>
@@ -472,7 +482,7 @@ export default function ProfileTab() {
                             <Text style={styles.rowLabel}>{t('profile.terms_conditions')}</Text>
                             <Text style={styles.rowSub}>{t('profile.terms_conditions_sub')}</Text>
                         </View>
-                        <Text style={styles.rowChev}>›</Text>
+                        <Text style={styles.rowChev}>{ARROWS.chevron}</Text>
                     </Pressable>
                     <Pressable
                         style={styles.rowItem}
@@ -480,10 +490,10 @@ export default function ProfileTab() {
                     >
                         <Text style={styles.rowIcon}>🔏</Text>
                         <View style={{ flex: 1 }}>
-                            <Text style={styles.rowLabel}>Privacy Policy</Text>
-                            <Text style={styles.rowSub}>How we handle your data</Text>
+                            <Text style={styles.rowLabel}>{t('profile.privacy')}</Text>
+                            <Text style={styles.rowSub}>{t('profile.privacy_sub')}</Text>
                         </View>
-                        <Text style={styles.rowChev}>›</Text>
+                        <Text style={styles.rowChev}>{ARROWS.chevron}</Text>
                     </Pressable>
                 </Card>
 
@@ -500,7 +510,7 @@ export default function ProfileTab() {
                                     <Text style={styles.rowLabel}>{pinHasBeenSet ? t('profile.change_pin') : t('profile.set_pin')}</Text>
                                     <Text style={styles.rowSub}>{pinHasBeenSet ? t('profile.change_pin_sub') : t('profile.set_pin_sub')}</Text>
                                 </View>
-                                <Text style={styles.rowChev}>›</Text>
+                                <Text style={styles.rowChev}>{ARROWS.chevron}</Text>
                             </Pressable>
                         </Card>
                     </>

@@ -31,7 +31,8 @@ import { canTrack, ticketQr } from '@/features/passenger-booking/utils/tickets';
 import { goToMyTrips, useBackTo } from '@/hooks/useBackTo';
 import { QRCode } from '@/components/QRCode';
 import { saveTicketAsImage, saveTicketAsPDF, type TicketData } from '@/lib/ticketDownload';
-import { formatDateTime, formatEthiopianDateTime } from '@/utils/date';
+import { ARROWS } from '@/lib/rtl';
+import { formatDateTimeForLang, formatEthiopianDateTime, safeFormat } from '@/utils/date';
 
 // ─── Per-passenger boarding pass ───────────────────────────────────────────────
 
@@ -54,24 +55,24 @@ function PassengerTicket({
             <View style={styles.qrCard}>
                 <Text style={styles.qrBrand}>አድራሽ  ·  ADRASH</Text>
                 {passengerCount > 1 && (
-                    <Text style={styles.qrPassengerBadge}>Passenger {passengerIndex} of {passengerCount}</Text>
+                    <Text style={styles.qrPassengerBadge}>{t('common.passenger_of', { n: passengerIndex, total: passengerCount })}</Text>
                 )}
                 <Text style={styles.qrPassengerName}>{passengerName}</Text>
                 {passengerPhone ? <Text style={styles.qrPassengerPhone}>{passengerPhone}</Text> : null}
-                <Text style={styles.qrPassengerSeat}>Seat {seat}</Text>
+                <Text style={styles.qrPassengerSeat}>{t('booking.passengers.seat_label', { number: seat })}</Text>
                 {data ? (
                     <QRCode value={data} size={200} padding={12} />
                 ) : (
                     <View style={styles.qrPendingBox}>
-                        <Text style={styles.qrPendingText}>QR code not ready yet</Text>
-                        <Text style={styles.qrPendingSub}>Pull to refresh, or check back shortly.</Text>
+                        <Text style={styles.qrPendingText}>{t('ticket.qr_pending')}</Text>
+                        <Text style={styles.qrPendingSub}>{t('ticket.qr_pending_sub')}</Text>
                     </View>
                 )}
                 <Text style={styles.qrPrompt}>
-                    {shared ? t('trips.group_qr') : passengerCount > 1 ? "This passenger's own boarding pass" : 'Show this to your driver'}
+                    {shared ? t('trips.group_qr') : passengerCount > 1 ? t('ticket.own_pass') : t('ticket.show_driver')}
                 </Text>
                 <View style={styles.qrDivider} />
-                <Text style={styles.qrRefLabel}>BOOKING REFERENCE</Text>
+                <Text style={styles.qrRefLabel}>{t('common.booking_ref')}</Text>
                 <Text style={styles.qrRef}>{bookingRef}</Text>
             </View>
             <View style={styles.perforation} />
@@ -84,8 +85,8 @@ function PassengerTicket({
 const STATUS_STEPS: BookingStatusDTO[] = ['Confirmed', 'CheckedIn', 'Completed'];
 
 function StatusBar({ status }: { status: BookingStatusDTO }) {
+    const { t } = useTranslation();
     const currentIdx = STATUS_STEPS.indexOf(status);
-    const labels = ['Confirmed', 'Boarded', 'Completed'];
 
     return (
         <View style={styles.statusBar}>
@@ -98,7 +99,7 @@ function StatusBar({ status }: { status: BookingStatusDTO }) {
                             {done && <Text style={styles.statusCheck}>✓</Text>}
                         </View>
                         <Text style={[styles.statusLabel, done && styles.statusLabelDone]}>
-                            {labels[i]}
+                            {t(`trips.status.${s}`)}
                         </Text>
                         {i < STATUS_STEPS.length - 1 && (
                             <View style={[styles.statusLine, done && i < currentIdx && styles.statusLineDone]} />
@@ -117,6 +118,7 @@ type DownloadState = { index: number; kind: 'image' | 'pdf' } | null;
 export default function TripDetailScreen() {
     const { id, fromTab } = useLocalSearchParams<{ id: string; fromTab?: 'upcoming' | 'active' | 'past' }>();
     const goBack = useBackTo(() => goToMyTrips(fromTab));
+    const { t, i18n } = useTranslation();
     const query = useBookingDetail(id);
     const booking = query.data;
 
@@ -144,9 +146,9 @@ export default function TripDetailScreen() {
             <SafeAreaView style={styles.container} edges={['top']}>
               <View style={styles.centred}>
                 <Text style={styles.errorIcon}>⚠️</Text>
-                <Text style={styles.errorText}>Could not load ticket</Text>
+                <Text style={styles.errorText}>{t('ticket.load_error')}</Text>
                 <Pressable style={styles.retryBtn} onPress={() => void query.refetch()}>
-                    <Text style={styles.retryText}>Retry</Text>
+                    <Text style={styles.retryText}>{t('common.retry')}</Text>
                 </Pressable>
               </View>
             </SafeAreaView>
@@ -158,15 +160,12 @@ export default function TripDetailScreen() {
     const driver = trip?.driver;
     const bus    = trip?.bus;
 
-    function safeFmt(iso?: string | null, fn: (s: string) => string = formatDateTime): string {
-        if (!iso) return '—';
-        try { return fn(iso); } catch { return iso; }
-    }
+    const dateTime = (iso: string) => formatDateTimeForLang(iso, i18n.language);
 
     const origin      = route?.originCity ?? '—';
     const destination = route?.destinationCity ?? '—';
-    const depTime     = safeFmt(trip?.departureTime);
-    const depTimeEth  = safeFmt(trip?.departureTime, formatEthiopianDateTime);
+    const depTime     = safeFormat(trip?.departureTime, dateTime);
+    const depTimeEth  = safeFormat(trip?.departureTime, formatEthiopianDateTime);
     const driverName  = driver?.fullName ?? driver?.name ?? null;
     const busLabel    = bus
         ? [bus.model, bus.plateNumber].filter(Boolean).join('  ·  ') || null
@@ -192,7 +191,7 @@ export default function TripDetailScreen() {
     const passengerCount = paxList.length;
     const tickets = passengerCount > 0
         ? paxList.map((p, i) => ({
-              passengerName:  p.fullName || `Passenger ${i + 1}`,
+              passengerName:  p.fullName || t('common.passenger_n', { n: i + 1 }),
               passengerPhone: p.phone ?? '',
               seat:           String(p.seatNumber ?? seatsArr[i] ?? '—'),
               ...ticketQr(booking, p),
@@ -213,7 +212,7 @@ export default function TripDetailScreen() {
             await saveTicketAsImage(
                 { current: node } as RefObject<View>,
                 booking.bookingReference,
-                tickets[index]?.passengerName || `Passenger${index + 1}`,
+                tickets[index]?.passengerName || t('common.passenger_n', { n: index + 1 }),
                 origin,
                 destination,
             );
@@ -224,17 +223,17 @@ export default function TripDetailScreen() {
 
     async function downloadPDF(index: number) {
         if (!booking) return;
-        const t = tickets[index];
-        if (!t) return;
+        const ticket = tickets[index];
+        if (!ticket) return;
         setDownloading({ index, kind: 'pdf' });
         const data: TicketData = {
             bookingRef:         booking.bookingReference,
-            passengerName:      t.passengerName || `Passenger ${index + 1}`,
+            passengerName:      ticket.passengerName || t('common.passenger_n', { n: index + 1 }),
             passengerIndex:     index + 1,
             passengerCount:     ticketCount,
-            seat:               t.seat,
-            qrCode:             t.qr,
-            qrShared:           t.shared,
+            seat:               ticket.seat,
+            qrCode:             ticket.qr,
+            qrShared:           ticket.shared,
             origin,
             destination,
             departureTime:      depTime,
@@ -247,8 +246,8 @@ export default function TripDetailScreen() {
             serviceFee:      booking.serviceFee ?? 0,
             rewardsDiscount: booking.rewardsDiscount ?? 0,
             totalFare:       booking.totalFare ?? 0,
-            paymentMethod:   'Mobile Payment',
-            purchasedAt:     safeFmt(booking.createdAt),
+            paymentMethod:   t('booking.payment.method'),
+            purchasedAt:     safeFormat(booking.createdAt, dateTime),
         };
         try { await saveTicketAsPDF(data); }
         finally { setDownloading(null); }
@@ -269,9 +268,9 @@ export default function TripDetailScreen() {
                         onPress={goBack}
                         style={styles.backBtn}
                     >
-                        <Text style={styles.back}>←</Text>
+                        <Text style={styles.back}>{ARROWS.back}</Text>
                     </Pressable>
-                    <Text style={styles.headerTitle}>My Ticket{ticketCount > 1 ? 's' : ''}</Text>
+                    <Text style={styles.headerTitle}>{t('trips.ticket_title')}</Text>
                     <View style={{ width: 36 }} />
                 </View>
 
@@ -288,24 +287,24 @@ export default function TripDetailScreen() {
                       downloadable — a group can split up and board at
                       different pickup points, so each person needs their
                       own ticket, not one shared QR. ── */}
-                {tickets.map((t, i) => {
+                {tickets.map((ticket, i) => {
                     const isDownloadingThis = (kind: 'image' | 'pdf') =>
                         downloading?.index === i && downloading.kind === kind;
 
                     return (
-                        <View key={`${t.passengerName}-${i}`} style={styles.ticketBlock}>
+                        <View key={`${ticket.passengerName}-${i}`} style={styles.ticketBlock}>
                             <View
                                 ref={(r) => { ticketRefs.current[i] = r; }}
                                 collapsable={false}
                                 style={styles.captureWrapper}
                             >
                                 <PassengerTicket
-                                    data={t.qr}
-                                    shared={t.shared}
+                                    data={ticket.qr}
+                                    shared={ticket.shared}
                                     bookingRef={booking.bookingReference}
-                                    passengerName={t.passengerName}
-                                    passengerPhone={t.passengerPhone}
-                                    seat={t.seat}
+                                    passengerName={ticket.passengerName}
+                                    passengerPhone={ticket.passengerPhone}
+                                    seat={ticket.seat}
                                     passengerIndex={i + 1}
                                     passengerCount={ticketCount}
                                 />
@@ -319,7 +318,7 @@ export default function TripDetailScreen() {
                                 >
                                     {isDownloadingThis('image')
                                         ? <ActivityIndicator color={Colors.brand.primary} size="small" />
-                                        : <Text style={styles.dlBtnText}>⬇ Save as Image</Text>}
+                                        : <Text style={styles.dlBtnText}>⬇ {t('ticket.save_image')}</Text>}
                                 </Pressable>
                                 <Pressable
                                     style={[styles.dlBtn, isDownloadingThis('pdf') && styles.dlBtnDisabled]}
@@ -328,7 +327,7 @@ export default function TripDetailScreen() {
                                 >
                                     {isDownloadingThis('pdf')
                                         ? <ActivityIndicator color={Colors.brand.primary} size="small" />
-                                        : <Text style={styles.dlBtnText}>⬇ Save as PDF</Text>}
+                                        : <Text style={styles.dlBtnText}>⬇ {t('ticket.save_pdf')}</Text>}
                                 </Pressable>
                             </View>
                         </View>
@@ -338,20 +337,20 @@ export default function TripDetailScreen() {
                 {/* ── Route + time ── */}
                 <View style={styles.routeCard}>
                     <Text style={styles.routeTitle}>
-                        {route?.originCity ?? 'Origin'}  →  {route?.destinationCity ?? 'Destination'}
+                        {route?.originCity ?? t('common.origin')}  →  {route?.destinationCity ?? t('common.destination')}
                     </Text>
                     <Text style={styles.routeTime}>{depTime}</Text>
 
                     <View style={styles.routeDetails}>
                         <View style={styles.routeDetailItem}>
-                            <Text style={styles.detailLabel}>Pickup</Text>
+                            <Text style={styles.detailLabel}>{t('common.pickup_point')}</Text>
                             <Text style={styles.detailValue}>
                                 {pickupName ?? '—'}
                             </Text>
                         </View>
                         <View style={styles.routeDetailItem}>
                             <Text style={styles.detailLabel}>
-                                Seat{booking.seatNumbers.length > 1 ? 's' : ''}
+                                {t('common.seat')}
                             </Text>
                             <Text style={styles.detailValue}>
                                 {booking.seatNumbers.join(', ')}
@@ -363,7 +362,7 @@ export default function TripDetailScreen() {
                 {/* ── Driver info ── */}
                 {driver && (
                     <View style={styles.infoCard}>
-                        <Text style={styles.infoCardTitle}>Driver</Text>
+                        <Text style={styles.infoCardTitle}>{t('common.driver')}</Text>
                         <View style={styles.driverRow}>
                             <View style={styles.driverAvatar}>
                                 <Text style={styles.driverAvatarText}>
@@ -372,12 +371,12 @@ export default function TripDetailScreen() {
                             </View>
                             <View style={{ flex: 1 }}>
                                 <Text style={styles.driverName}>
-                                    {driver.fullName ?? driver.name ?? 'Assigned driver'}
+                                    {driver.fullName ?? driver.name ?? t('ticket.assigned_driver')}
                                 </Text>
                                 {driver.rating && (
                                     <Text style={styles.driverRating}>
                                         ★ {driver.rating.toFixed(1)}
-                                        {driver.totalTrips ? `  ·  ${driver.totalTrips} trips` : ''}
+                                        {driver.totalTrips ? `  ·  ${t('ticket.driver_trips', { n: driver.totalTrips })}` : ''}
                                     </Text>
                                 )}
                             </View>
@@ -386,9 +385,9 @@ export default function TripDetailScreen() {
                                     style={styles.callBtn}
                                     onPress={() => void Linking.openURL(`tel:${driver.phone}`)}
                                     accessibilityRole="button"
-                                    accessibilityLabel={`Call driver ${driver.fullName ?? driver.name ?? ''}`}
+                                    accessibilityLabel={`${t('ticket.call')} ${driver.fullName ?? driver.name ?? ''}`}
                                 >
-                                    <Text style={styles.callBtnText}>📞  Call</Text>
+                                    <Text style={styles.callBtnText}>📞  {t('ticket.call')}</Text>
                                 </Pressable>
                             )}
                         </View>
@@ -398,10 +397,10 @@ export default function TripDetailScreen() {
                 {/* ── Bus info ── */}
                 {bus && (
                     <View style={styles.infoCard}>
-                        <Text style={styles.infoCardTitle}>Bus</Text>
+                        <Text style={styles.infoCardTitle}>{t('ticket.bus')}</Text>
                         <View style={styles.busRow}>
                             <View>
-                                <Text style={styles.busModel}>{bus.model ?? 'Coach'}</Text>
+                                <Text style={styles.busModel}>{bus.model ?? 'Adrash'}</Text>
                                 {bus.plateNumber && (
                                     <Text style={styles.busPlate}>{bus.plateNumber}</Text>
                                 )}
@@ -416,22 +415,22 @@ export default function TripDetailScreen() {
                 {/* ── Payment summary ── */}
                 <View style={styles.infoCard}>
                     <Text style={styles.infoCardTitle}>
-                        {ticketCount > 1 ? `Payment — Group total (${ticketCount} passengers)` : 'Payment'}
+                        {t('ticket.payment')}{ticketCount > 1 ? ` · ${t('ticket.group_total')}` : ''}
                     </Text>
                     <View style={styles.payRow}>
-                        <Text style={styles.payLabel}>Total paid</Text>
+                        <Text style={styles.payLabel}>{t('ticket.total_paid')}</Text>
                         <Text style={styles.payValue}>ETB {(booking.totalFare ?? 0).toFixed(2)}</Text>
                     </View>
                     {booking.rewardsDiscount && booking.rewardsDiscount > 0 ? (
                         <View style={styles.payRow}>
-                            <Text style={styles.payLabel}>Rewards discount</Text>
+                            <Text style={styles.payLabel}>{t('ticket.rewards_discount')}</Text>
                             <Text style={[styles.payValue, { color: Colors.semantic.success }]}>
                                 -ETB {booking.rewardsDiscount.toFixed(2)}
                             </Text>
                         </View>
                     ) : null}
                     {ticketCount > 1 && (
-                        <Text style={styles.payGroupNote}>Paid together as one transaction</Text>
+                        <Text style={styles.payGroupNote}>{t('ticket.paid_together')}</Text>
                     )}
                 </View>
 
@@ -449,7 +448,7 @@ export default function TripDetailScreen() {
                                 },
                             })}
                         >
-                            <Text style={styles.trackBtnText}>📍  Track my bus  (Live)</Text>
+                            <Text style={styles.trackBtnText}>📍  {t('ticket.track_live')}</Text>
                         </Pressable>
                     )}
 
@@ -458,7 +457,7 @@ export default function TripDetailScreen() {
                             style={styles.reviewBtn}
                             onPress={() => router.push({ pathname: '/reviews/[bookingId]', params: { bookingId: booking.id } })}
                         >
-                            <Text style={styles.reviewBtnText}>★  Rate this trip</Text>
+                            <Text style={styles.reviewBtnText}>{t('trips.write_review')}</Text>
                         </Pressable>
                     )}
 
@@ -467,7 +466,7 @@ export default function TripDetailScreen() {
                             style={styles.cancelBtn}
                             onPress={() => router.push(`/trips/${booking.id}/cancel`)}
                         >
-                            <Text style={styles.cancelBtnText}>Cancel booking</Text>
+                            <Text style={styles.cancelBtnText}>{t('trips.cancel_trip')}</Text>
                         </Pressable>
                     )}
 

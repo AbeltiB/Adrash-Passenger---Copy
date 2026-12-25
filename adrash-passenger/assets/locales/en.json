@@ -21,7 +21,25 @@
         "skip": "Skip",
         "continue": "Continue",
         "edit": "Edit",
-        "share": "Share"
+        "share": "Share",
+        "passenger_n": "Passenger {{n}}",
+        "passenger_of": "Passenger {{n}} of {{total}}",
+        "passengers_n": "Passengers: {{n}}",
+        "seats_n": "Seats: {{n}}",
+        "seat": "Seat",
+        "departure": "Departure",
+        "arrival_est": "Arrival (est.)",
+        "driver": "Driver",
+        "vehicle": "Vehicle",
+        "pickup_point": "Pickup point",
+        "dropoff": "Drop-off",
+        "boarding": "Boarding",
+        "origin": "Origin",
+        "destination": "Destination",
+        "booking_ref": "Booking reference",
+        "ref": "Ref",
+        "delete": "Delete",
+        "reward_points": "{{n}} pts"
     },
     "auth": {
         "splash": {
@@ -49,7 +67,8 @@
             "error_title": "Could not load agreement",
             "error_body": "Check your connection and try again.",
             "update_banner": "Our terms have been updated — please review and accept to continue",
-            "accept_error": "Could not record your acceptance. Please try again."
+            "accept_error": "Could not record your acceptance. Please try again.",
+            "version": "Version {{version}} · Effective {{date}}"
         },
         "phone": {
             "title": "Enter your phone number",
@@ -58,7 +77,8 @@
             "send_otp": "Send Code",
             "sending": "Sending…",
             "invalid_phone": "Enter a valid Ethiopian phone number",
-            "terms": "By continuing you agree to our Terms & Privacy Policy"
+            "terms": "By continuing you agree to our Terms & Privacy Policy",
+            "accepted": "Accepted: {{formats}}"
         },
         "otp": {
             "title": "Enter verification code",
@@ -70,7 +90,8 @@
             "verifying": "Verifying…",
             "verified": "✓ Verified! Redirecting…",
             "invalid_otp": "Incorrect code. Please try again.",
-            "expired_otp": "Code expired. Request a new one."
+            "expired_otp": "Code expired. Request a new one.",
+            "phone_missing": "Phone number is missing. Please go back and request a new code."
         },
         "setup": {
             "title": "What should we call you?",
@@ -101,7 +122,8 @@
             "use_otp": "Use OTP instead",
             "sending": "Sending code…",
             "switch_account": "Use a different account",
-            "switch_account_full": "Sign in with a different account"
+            "switch_account_full": "Sign in with a different account",
+            "attempts_left": "Attempts left: {{n}}"
         }
     },
     "home": {
@@ -128,7 +150,14 @@
         "search_results_title": "Available Routes",
         "loading_routes": "Loading routes",
         "could_not_load": "Could not load routes",
-        "check_connection": "Check your connection and retry."
+        "check_connection": "Check your connection and retry.",
+        "my_account": "My account",
+        "view_profile": "View profile",
+        "example_from": "e.g. Addis Ababa",
+        "example_to": "e.g. Hawassa",
+        "swap": "Swap origin and destination",
+        "passenger_label": "passengers",
+        "km": "{{n}} km"
     },
     "route": {
         "details_title": "Route Details",
@@ -149,7 +178,18 @@
             "checking_seats": "Checking seat availability…",
             "not_enough_seats": "Only {{count}} seat(s) left on this trip. Reduce passengers or choose another trip.",
             "trip_not_configured": "This trip has no seats set up yet on our end — it's not something you can fix. Please choose another trip or contact support.",
-            "seat_check_failed": "Could not check seat availability. Please try again."
+            "seat_check_failed": "Could not check seat availability. Please try again.",
+            "route_overview": "Route overview",
+            "terminal": "Terminal",
+            "your_point": "Your boarding point",
+            "point": "Boarding point",
+            "loading": "Loading route…",
+            "load_error": "Could not load stops",
+            "choose": "Choose boarding point",
+            "select": "Select a boarding point",
+            "none": "No boarding points available for this route.",
+            "destination": "Your destination (fixed)",
+            "other_trip": "Choose another trip"
         },
         "seats": {
             "title": "Select your seats",
@@ -157,7 +197,12 @@
             "available": "Available",
             "occupied": "Occupied",
             "selected_label": "Selected",
-            "confirm_seats": "Confirm Seats"
+            "confirm_seats": "Confirm Seats",
+            "need": "Tap a seat to select (need {{n}})",
+            "progress": "Selected {{n}} of {{total}}",
+            "loading": "Loading seat map…",
+            "load_error": "Could not load seats",
+            "none": "No seat information for this trip yet."
         },
         "passengers": {
             "title": "Passenger details",
@@ -170,7 +215,14 @@
             "invalid_phone": "Enter a valid Ethiopian phone number",
             "required_field": "This field is required",
             "kin_required": "Next of kin details are required",
-            "continue": "Review booking"
+            "continue": "Review booking",
+            "emergency": "Emergency contact",
+            "same": "Same as passenger",
+            "same_hint": "Using the passenger's name and phone. Edit below to use a different contact.",
+            "use_same": "Use same as passenger",
+            "name_required": "Passenger full name is required.",
+            "kin_name_required": "Emergency contact name is required.",
+            "kin_phone_invalid": "Enter a valid Ethiopian phone number for the emergency contact."
         },
         "summary": {
             "title": "Order Summary",
@@ -187,7 +239,17 @@
             "no_balance": "No rewards points to apply",
             "create_booking": "Create booking",
             "creating": "Creating booking…",
-            "proceed_to_payment": "Proceed to Payment"
+            "proceed_to_payment": "Proceed to Payment",
+            "check_seats": "Choose a seat for every passenger. Please go back and try again.",
+            "too_many_pending": "You already have 2 unpaid bookings. Pay for one or cancel it before making a new one.",
+            "trip_unavailable": "This trip is no longer available. Please go back and choose another.",
+            "stops_invalid": "The boarding point or drop-off is not valid. Please go back and choose again.",
+            "points_failed": "Could not use your reward points. Try booking without the discount.",
+            "phone_invalid": "A passenger phone number is not valid. Please go back and correct it.",
+            "fare_by_point": "Your fare depends on the boarding point you chose.",
+            "fare_later": "The fare is calculated at the next step.",
+            "fare_shown": "The exact amount is shown before you pay.",
+            "confirm_pay": "Confirm & pay  ETB {{amount}}"
         },
         "payment": {
             "title": "Payment",
@@ -201,18 +263,53 @@
             "provider_disabled": "Online payment is temporarily unavailable. Please try again later.",
             "provider_unavailable": "Payment provider is currently unreachable. Please try again.",
             "provider_error": "Payment was declined by the provider. Please try a different method.",
-            "idempotency_hint": "Tapping Pay twice will not charge you twice."
+            "idempotency_hint": "Tapping Pay twice will not charge you twice.",
+            "total_due": "Total amount due",
+            "account_a11y": "Payment account phone number",
+            "popular": "Most popular",
+            "method": "Mobile payment",
+            "partner": {
+                "Telebirr": {
+                    "description": "Ethio Telecom mobile money",
+                    "instructions": "Open your Telebirr app or check your phone for a payment prompt, then confirm."
+                },
+                "CBEBirr": {
+                    "description": "Commercial Bank of Ethiopia",
+                    "instructions": "A USSD prompt will appear on your phone. Follow it and enter your PIN."
+                },
+                "MPesa": {
+                    "description": "Safaricom M-Pesa",
+                    "instructions": "You'll receive a payment request on your phone. Approve it in your M-Pesa menu."
+                }
+            }
         },
         "waiting": {
             "title": "Awaiting confirmation",
             "message": "Your booking is being processed",
-            "please_wait": "Please wait…"
+            "please_wait": "Please wait…",
+            "leave_title": "Payment in progress",
+            "leave_body": "Your payment is still being confirmed. If you leave now, check My Trips before paying again. Leave?",
+            "stay": "Stay",
+            "leave": "Leave anyway",
+            "timed_out": "Payment timed out",
+            "failed": "Payment failed",
+            "failed_body": "The payment did not complete. Please try again.",
+            "timed_out_body": "We have no confirmation yet. If money left your account, check My Trips before paying again.",
+            "expires_in": "Expires in {{minutes}} min",
+            "check_now": "Check now",
+            "other_method": "Try a different method"
         },
         "confirmation": {
             "title": "Booking confirmed!",
             "booking_id": "Booking ID: {{id}}",
             "view_ticket": "View Ticket",
-            "go_home": "Back to Home"
+            "go_home": "Back to Home",
+            "not_yet": "Not confirmed yet",
+            "cancelled": "This booking was cancelled, so there is no ticket.",
+            "unconfirmed": "We could not confirm this booking. Check My Trips before boarding.",
+            "tickets_ready": "Your tickets are ready. Each passenger has their own QR code below.",
+            "ticket_ready": "Your ticket is ready. Show the QR code to board your bus.",
+            "my_trips": "View My Trips"
         },
         "date_picker": {
             "title": "Select Date & Time",
@@ -257,7 +354,18 @@
         "hold_expired": "The time to pay has ended.",
         "no_longer_payable": "This booking can no longer be paid. Please book again.",
         "cancel_unpaid_note": "This booking is not paid yet, so there is nothing to refund. If you have just approved a payment, wait for it to finish before cancelling.",
-        "group_qr": "One QR code for your whole group. Show it when you board."
+        "group_qr": "One QR code for your whole group. Show it when you board.",
+        "status": {
+            "Confirmed": "Confirmed",
+            "CheckedIn": "Checked in",
+            "Completed": "Completed",
+            "Pending": "Pending",
+            "Cancelled": "Cancelled",
+            "NoShow": "No-show",
+            "Scheduled": "Scheduled",
+            "InProgress": "In progress"
+        },
+        "separate_tickets": "🎫 Separate tickets: {{n}}. Open \"View ticket\" for each passenger's own QR."
     },
     "rewards": {
         "title": "Rewards",
@@ -282,14 +390,35 @@
         "how_referral": "Earn 50 points when a friend completes their first trip",
         "refer_title": "Refer a friend",
         "history_error": "Could not load history",
-        "start_earning": "Complete your first trip to start earning points!"
+        "start_earning": "Complete your first trip to start earning points!",
+        "type": {
+            "Earn": "Earned",
+            "Redeem": "Redeemed",
+            "Referral": "Referral",
+            "RedeemReversal": "Points returned"
+        }
     },
     "notifications": {
         "title": "Notifications",
         "mark_all_read": "Mark all read",
         "could_not_load": "Could not load notifications",
         "all_caught_up": "You're all caught up",
-        "empty_sub": "No notifications yet. Safe travels!"
+        "empty_sub": "No notifications yet. Safe travels!",
+        "channel": {
+            "InApp": "In app",
+            "Sms": "SMS"
+        },
+        "event": {
+            "BookingConfirmed": "Booking confirmed",
+            "DriverAssigned": "Driver assigned",
+            "BusEnRoute": "Bus on its way",
+            "ArrivedAtPickup": "Bus at your pickup",
+            "TripStarted": "Trip started",
+            "TripCompleted": "Trip completed",
+            "RefundProcessed": "Refund processed",
+            "PointsEarned": "Points earned",
+            "Promotional": "Offers"
+        }
     },
     "profile": {
         "title": "Profile",
@@ -342,7 +471,16 @@
         "pin_wrong": "Incorrect current PIN. Please try again.",
         "terms_conditions": "Terms & Conditions",
         "terms_conditions_sub": "View our terms and privacy policy",
-        "language_sync_error": "Could not save your language preference to your account — SMS notifications may still arrive in the previous language until this is fixed. The app is now running in your new language."
+        "language_sync_error": "Could not save your language preference to your account — SMS notifications may still arrive in the previous language until this is fixed. The app is now running in your new language.",
+        "in_discounts": "≈ ETB {{amount}} in discounts",
+        "referral_stats": "Friends referred: {{friends}} · Points earned: {{points}}",
+        "referral_share": "Join me on Adrash, the intercity bus booking app for Ethiopia! Use my code {{code}} and earn bonus points. {{link}}",
+        "no_prefs": "No preferences yet",
+        "no_prefs_sub": "Your notification settings will appear here once they are set up.",
+        "privacy": "Privacy Policy",
+        "privacy_sub": "How we handle your data",
+        "pin_enter": "Enter your 6-digit PIN.",
+        "pin_length": "PIN must be 6 digits."
     },
     "errors": {
         "generic": "Something went wrong. Please try again.",
@@ -350,7 +488,8 @@
         "unauthorized": "Please sign in to continue.",
         "not_found": "Not found.",
         "server": "Server error. Try again later.",
-        "validation": "Please check your input."
+        "validation": "Please check your input.",
+        "crash_body": "The app ran into an unexpected error. It has been reported automatically."
     },
     "sos": {
         "title": "Emergency",
@@ -360,5 +499,126 @@
         "call_driver": "Driver",
         "share_trip": "Share my trip and location",
         "share_message": "I am on an Adrash bus from {{from}} to {{to}}."
+    },
+    "time": {
+        "m": "{{m}}m",
+        "h": "{{h}}h",
+        "hm": "{{h}}h {{m}}m",
+        "just_now": "Just now",
+        "minutes_ago": "{{m}}m ago",
+        "hours_ago": "{{h}}h ago",
+        "days_ago": "{{d}}d ago",
+        "yesterday": "Yesterday"
+    },
+    "tabs": {
+        "home": "Home",
+        "trips": "Trips"
+    },
+    "results": {
+        "earliest": "Earliest",
+        "cheapest": "Cheapest",
+        "most_seats": "Most seats",
+        "finding": "Finding trips…",
+        "none": "No upcoming trips found",
+        "none_sub": "Try a different date or select a route from the home screen",
+        "change_search": "Change search",
+        "found": "Trips found: {{n}}",
+        "from_time": "From {{time}}",
+        "earlier": "Earlier that day",
+        "none_from_time": "No trips from {{time}}. These leave earlier that day.",
+        "price_from": "from",
+        "per_seat": "/ seat",
+        "price": "price",
+        "at_booking": "at booking",
+        "sold_out": "Sold out",
+        "few_left": "Seats left: {{n}} — book fast!",
+        "seats_available": "Seats available",
+        "trip_at": "Trip departing at {{time}}"
+    },
+    "ticket": {
+        "official": "Official travel receipt",
+        "confirmed": "Booking confirmed",
+        "purchased": "Purchased",
+        "own_pass": "This passenger's own boarding pass. Show it when boarding.",
+        "show_driver": "Show this to your driver",
+        "qr_pending": "QR code not ready yet",
+        "qr_pending_sub": "Pull to refresh, or check My Trips shortly.",
+        "trip_details": "Trip details",
+        "departure_ethiopian": "Departure (Ethiopian)",
+        "fare": "Fare breakdown",
+        "group_total": "group total",
+        "fare_label": "Fare",
+        "rewards_discount": "Rewards discount",
+        "total_paid": "Total paid",
+        "paid_together": "Paid together as one transaction",
+        "payment": "Payment",
+        "method": "Method",
+        "status": "Status",
+        "footer": "{{name}}'s official Adrash travel receipt.",
+        "footer_show": "Show this QR code or the booking reference when boarding.",
+        "save_image": "Save as image",
+        "save_pdf": "Save as PDF",
+        "image_failed": "Could not save the ticket image. Please try again.",
+        "pdf_failed": "Could not create the PDF. Please try again.",
+        "load_error": "Could not load ticket",
+        "assigned_driver": "Assigned driver",
+        "driver_trips": "Trips: {{n}}",
+        "call": "Call",
+        "bus": "Bus",
+        "track_live": "Track my bus (live)"
+    },
+    "cancel": {
+        "refund_started": "A refund of ETB {{amount}} has been started. It should arrive within 3–5 business days.",
+        "no_refund": "Your booking has been cancelled. Under the cancellation policy there is no refund.",
+        "load_error": "Could not load cancellation details",
+        "policy": "Cancellation policy",
+        "too_late": "This booking can no longer be cancelled. The bus leaves too soon or has already left.",
+        "you_paid": "You paid",
+        "refund": "Refund",
+        "refund_pct": "Refund %",
+        "refund_note": "The refund goes back to your original payment method within 3–5 business days.",
+        "passengers": "Passengers being cancelled",
+        "understand": "I understand the refund policy and want to cancel this booking.",
+        "confirm": "Confirm cancellation",
+        "keep": "Keep my booking"
+    },
+    "review": {
+        "already": "Already reviewed",
+        "already_sub": "You have already reviewed this trip.",
+        "thanks": "Thank you!",
+        "thanks_sub": "Your feedback helps us improve Adrash for all passengers.",
+        "title": "Rate your trip",
+        "your_driver": "Your driver",
+        "question": "How was your experience?",
+        "stars_a11y": "Stars: {{n}}",
+        "star_1": "Poor",
+        "star_2": "Below average",
+        "star_3": "Average",
+        "star_4": "Good",
+        "star_5": "Excellent",
+        "comment": "Tell us about your experience",
+        "optional": "(optional)",
+        "placeholder": "Share your thoughts…",
+        "chip_1": "Comfortable journey",
+        "chip_2": "Professional driver",
+        "chip_3": "Clean bus",
+        "chip_4": "On time",
+        "chip_5": "Great route",
+        "submit": "Submit review",
+        "skip": "Skip for now"
+    },
+    "tracking": {
+        "reconnecting": "Reconnecting…",
+        "lost": "Connection lost",
+        "reconnect": "Reconnect",
+        "arriving_in": "Arriving at your pickup in",
+        "minutes": "{{n}} minutes",
+        "showing": "Showing the latest bus location",
+        "waiting": "Waiting for location update…",
+        "next_stop": "Next stop: {{stop}}",
+        "no_map": "Live map unavailable",
+        "no_map_sub": "You can still see arrival time and status below.",
+        "live": "LIVE",
+        "connecting": "Connecting to bus…"
     }
 }

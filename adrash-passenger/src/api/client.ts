@@ -130,6 +130,20 @@ export function markAgreementAccepted() {
     setTimeout(() => { _agreementJustAccepted = false; }, 30_000);
 }
 
+const AGREEMENT_RETRIES  = 3;
+const AGREEMENT_RETRY_MS = 1_500;
+
+// Several requests usually fail together: open the agreement screen once.
+let lastAgreementRedirect = 0;
+function openAgreement() {
+    if (Date.now() - lastAgreementRedirect < 3_000) return;
+    lastAgreementRedirect = Date.now();
+    router.replace({
+        pathname: '/(auth)/agreement',
+        params:   { reaccept: '1', next: 'tabs' },
+    });
+}
+
 // ── Axios instance ────────────────────────────────────────────────────────────
 export const apiClient: AxiosInstance = axios.create({
     baseURL: API_V1_BASE,
@@ -157,29 +171,28 @@ apiClient.interceptors.response.use(
     async (err: AxiosError) => {
         const original = err.config as InternalAxiosRequestConfig & {
             _retry?: boolean;
+            _agreementTries?: number;
         };
 
         // ── 403: Agreement update required ────────────────────────────────────
         // The server returns this when the passenger hasn't accepted the latest
-        // T&C version.  We redirect to the agreement screen (re-accept mode)
-        // and cancel the original request so the UI doesn't show a generic error.
+        // T&C version.  We redirect to the agreement screen (re-accept mode).
+        // The request itself still fails: a promise that never settles would
+        // leave its screen loading forever. Accepting refetches everything.
         const errorCode = (err.response?.data as Record<string, unknown>)?.code;
         if (
             err.response?.status === 403 &&
             errorCode === 'Auth.AgreementUpdateRequired'
         ) {
-            // Guard: if the user just accepted (within the last 30 s), this 403
-            // is a server-propagation race. Drop the redirect so the user is not
-            // bounced back to the agreement screen they already completed.
-            if (!_agreementJustAccepted) {
-                router.replace({
-                    pathname: '/(auth)/agreement',
-                    params:   { reaccept: '1', next: 'tabs' },
-                });
+            // Just accepted: the server may need a moment to register it.
+            const tries = original?._agreementTries ?? 0;
+            if (_agreementJustAccepted && original && tries < AGREEMENT_RETRIES) {
+                original._agreementTries = tries + 1;
+                await new Promise((resolve) => setTimeout(resolve, AGREEMENT_RETRY_MS));
+                return apiClient(original);
             }
-            // Return a never-resolving promise so the calling hook stays in
-            // its loading state until the user has re-accepted and navigated back.
-            return new Promise(() => {});
+            if (!_agreementJustAccepted) openAgreement();
+            return Promise.reject(err);
         }
 
         // ── 401: Try token refresh ────────────────────────────────────────────

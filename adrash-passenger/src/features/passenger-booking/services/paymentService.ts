@@ -1,43 +1,19 @@
 import type { InitiatePaymentDTO, SantimPayPartner } from '../dtos/bookingDtos';
 import { bookingRepository } from '../repositories/bookingRepository';
 
-// Display metadata for each selectable downstream partner.
+// Each selectable downstream partner. Its description and instructions are in
+// the locale files, under booking.payment.partner.
 export interface PartnerInfo {
-    partner:      SantimPayPartner;
-    label:        string;
-    description:  string;
-    emoji:        string;
-    badge?:       string;
-    instructions: string;
-    accountHint:  string;
+    partner:  SantimPayPartner;
+    label:    string;
+    emoji:    string;
+    popular?: boolean;
 }
 
 export const SANTIMPAY_PARTNERS: PartnerInfo[] = [
-    {
-        partner:      'Telebirr',
-        label:        'Telebirr',
-        description:  'Ethio Telecom mobile money',
-        emoji:        '📱',
-        badge:        'Most popular',
-        instructions: 'Open your Telebirr app or check your phone for a payment prompt, then confirm.',
-        accountHint:  'Phone number registered with Telebirr',
-    },
-    {
-        partner:      'CBEBirr',
-        label:        'CBE Birr',
-        description:  'Commercial Bank of Ethiopia',
-        emoji:        '🏦',
-        instructions: 'A USSD prompt will appear on your phone. Dial the code and enter your PIN.',
-        accountHint:  'Phone number registered with CBE Birr',
-    },
-    {
-        partner:      'MPesa',
-        label:        'M-Pesa',
-        description:  'Safaricom M-Pesa',
-        emoji:        '🌿',
-        instructions: "You'll receive a payment request on your phone. Approve it in your M-Pesa menu.",
-        accountHint:  'Phone number registered with M-Pesa',
-    },
+    { partner: 'Telebirr', label: 'Telebirr', emoji: '📱', popular: true },
+    { partner: 'CBEBirr',  label: 'CBE Birr', emoji: '🏦' },
+    { partner: 'MPesa',    label: 'M-Pesa',   emoji: '🌿' },
 ];
 
 export function maskAccountRef(value: string): string {

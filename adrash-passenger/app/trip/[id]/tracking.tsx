@@ -20,6 +20,8 @@ import { useBookingFlowStore } from '@/features/passenger-booking/store/bookingF
 import { useAuthStore } from '@/features/auth/store/authStore';
 import { createTrackingHub, joinTrip } from '@/lib/signalr';
 import { MAP_STYLE_URL, MAP_AVAILABLE } from '@/lib/maps';
+import { ARROWS } from '@/lib/rtl';
+import { useLocationPermission } from '@/hooks/useLocationPermission';
 import { SosSheet } from '@/components/SosSheet';
 import { MapErrorBoundary } from '@/components/MapErrorBoundary';
 import type { TripLocationDTO } from '@/features/passenger-booking/dtos/bookingDtos';
@@ -57,19 +59,20 @@ function ETACard({
     connectionState: ConnectionState;
     onReconnect: () => void;
 }) {
+    const { t } = useTranslation();
     return (
         <View style={styles.etaCard}>
             {connectionState === 'reconnecting' && (
                 <View style={styles.reconnectRow}>
                     <ActivityIndicator size="small" color={Colors.semantic.warning} />
-                    <Text style={styles.reconnectText}>Reconnecting…</Text>
+                    <Text style={styles.reconnectText}>{t('tracking.reconnecting')}</Text>
                 </View>
             )}
             {connectionState === 'disconnected' && (
                 <View style={styles.reconnectRow}>
-                    <Text style={styles.disconnectText}>⚠️  Connection lost</Text>
+                    <Text style={styles.disconnectText}>⚠️  {t('tracking.lost')}</Text>
                     <Pressable onPress={onReconnect} style={styles.reconnectBtn} accessibilityRole="button">
-                        <Text style={styles.reconnectBtnText}>Reconnect</Text>
+                        <Text style={styles.reconnectBtnText}>{t('tracking.reconnect')}</Text>
                     </Pressable>
                 </View>
             )}
@@ -78,16 +81,16 @@ function ETACard({
                 <View style={{ flex: 1 }}>
                     {eta !== null ? (
                         <>
-                            <Text style={styles.etaLabel}>Arriving at your pickup in</Text>
-                            <Text style={styles.etaValue}>{eta} minutes</Text>
+                            <Text style={styles.etaLabel}>{t('tracking.arriving_in')}</Text>
+                            <Text style={styles.etaValue}>{t('tracking.minutes', { n: eta })}</Text>
                         </>
                     ) : (
                         <Text style={styles.etaLabel}>
-                            {hasPosition ? 'Showing the latest bus location' : 'Waiting for location update…'}
+                            {hasPosition ? t('tracking.showing') : t('tracking.waiting')}
                         </Text>
                     )}
                     {nextStop && (
-                        <Text style={styles.nextStop}>Next stop: {nextStop}</Text>
+                        <Text style={styles.nextStop}>{t('tracking.next_stop', { stop: nextStop })}</Text>
                     )}
                 </View>
                 <View style={[styles.liveDot, connectionState === 'connected' && hasPosition && styles.liveDotActive]} />
@@ -101,12 +104,13 @@ function ETACard({
 // (via MapErrorBoundary below) — the passenger doesn't need to know which.
 
 function MapUnavailable() {
+    const { t } = useTranslation();
     return (
         <View style={[styles.map, styles.mapUnavailable]}>
             <Text style={styles.mapUnavailableIcon}>🗺️</Text>
-            <Text style={styles.mapUnavailableText}>Live map unavailable</Text>
+            <Text style={styles.mapUnavailableText}>{t('tracking.no_map')}</Text>
             <Text style={styles.mapUnavailableSub}>
-                You can still see ETA and status updates below.
+                {t('tracking.no_map_sub')}
             </Text>
         </View>
     );
@@ -150,6 +154,7 @@ export default function TrackingScreen() {
     const { t } = useTranslation();
     const [sosOpen, setSosOpen] = useState(false);
     const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+    const showUser  = useLocationPermission(isAuthenticated);
     const tripQuery = useTrip(id);
     const locQuery  = useTripLocation(id);
     const flow      = useBookingFlowStore();
@@ -296,7 +301,7 @@ export default function TrackingScreen() {
                         />
 
                         {/* Passenger's own position, distinct from the bus/pickup/dropoff pins */}
-                        <MapLibreGL.UserLocation animated accuracy heading />
+                        {showUser && <MapLibreGL.UserLocation animated accuracy heading />}
 
                         {/* Route polyline */}
                         {routeGeoJSON && (
@@ -353,18 +358,20 @@ export default function TrackingScreen() {
             {/* ── Header overlay ── */}
             <SafeAreaView style={styles.headerOverlay} edges={['top']} pointerEvents="box-none">
                 <View style={styles.header} pointerEvents="auto">
-                    <Pressable onPress={() => router.back()} style={styles.backBtn}>
-                        <Text style={styles.back}>←</Text>
+                    <Pressable onPress={() => router.back()} style={styles.backBtn} accessibilityLabel={t('common.back')}>
+                        <Text style={styles.back}>{ARROWS.back}</Text>
                     </Pressable>
                     <View style={{ flex: 1 }}>
                         <Text style={styles.headerRoute}>
                             {trip?.route?.originCity ?? originCity ?? '…'}  →  {trip?.route?.destinationCity ?? destinationCity ?? '…'}
                         </Text>
-                        <Text style={styles.headerStatus}>{trip?.status ?? 'Loading…'}</Text>
+                        <Text style={styles.headerStatus}>
+                            {trip ? t(`trips.status.${trip.status}`, { defaultValue: trip.status }) : t('common.loading')}
+                        </Text>
                     </View>
                     <View style={styles.liveIndicator}>
                         <View style={[styles.liveDotSmall, connectionState === 'connected' && position !== null && styles.liveDotSmallActive]} />
-                        <Text style={styles.liveLabel}>LIVE</Text>
+                        <Text style={styles.liveLabel}>{t('tracking.live')}</Text>
                     </View>
                 </View>
             </SafeAreaView>
@@ -398,7 +405,7 @@ export default function TrackingScreen() {
             {tripQuery.isLoading && (
                 <View style={styles.loadingOverlay}>
                     <ActivityIndicator size="large" color={Colors.brand.primary} />
-                    <Text style={styles.loadingText}>Connecting to bus…</Text>
+                    <Text style={styles.loadingText}>{t('tracking.connecting')}</Text>
                 </View>
             )}
         </View>

@@ -7,7 +7,7 @@ import type {
 } from '../dtos/bookingDtos';
 import { bookingRepository } from '../repositories/bookingRepository';
 import { tripRepository, type TripFilters } from '../repositories/tripRepository';
-import { getAllPages } from '../services/apiEnvelope';
+import { getAllPages, nextPage } from '../services/apiEnvelope';
 import { ticketStore } from '@/lib/ticketStore';
 import { routeService } from '../services/routeService';
 import { paymentService } from '../services/paymentService';
@@ -96,11 +96,7 @@ export function useBookings(status: BookingStatusDTO, enabled = true) {
         },
         initialDataUpdatedAt: 0,
         initialPageParam: 1,
-        getNextPageParam: (last) => {
-            const page = last.meta?.currentPage ?? last.meta?.page;
-            const total = last.meta?.totalPages;
-            return page && total && page < total ? page + 1 : undefined;
-        },
+        getNextPageParam: nextPage,
     });
 }
 

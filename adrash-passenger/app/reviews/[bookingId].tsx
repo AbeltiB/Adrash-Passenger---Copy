@@ -4,6 +4,7 @@
 // API: POST /reviews { bookingId, score, comment }
 
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { router, useLocalSearchParams, Redirect } from 'expo-router';
 import {
     ActivityIndicator,
@@ -16,6 +17,8 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Colors, Spacing, BorderRadius, Shadow } from '../../src/constants';
+import { ARROWS } from '../../src/lib/rtl';
+import { formatDayForLang, safeFormat } from '../../src/utils/date';
 import { useAuthStore } from '../../src/features/auth/store/authStore';
 import {
     useSubmitReview,
@@ -25,28 +28,13 @@ import { errorMessage } from '@/features/passenger-booking/utils/errors';
 
 // ─── Quick-fill chips ─────────────────────────────────────────────────────────
 
-const QUICK_CHIPS = [
-    'Comfortable journey',
-    'Driver was professional',
-    'Clean bus',
-    'On time',
-    'Great route',
-];
-
-// ─── Star labels ──────────────────────────────────────────────────────────────
-
-const STAR_LABELS: Record<number, string> = {
-    1: 'Poor',
-    2: 'Below average',
-    3: 'Average',
-    4: 'Good',
-    5: 'Excellent',
-};
+const QUICK_CHIPS = [1, 2, 3, 4, 5].map((n) => `review.chip_${n}`);
 
 // ─── Screen ───────────────────────────────────────────────────────────────────
 
 export default function ReviewScreen() {
     const { bookingId } = useLocalSearchParams<{ bookingId: string }>();
+    const { t, i18n } = useTranslation();
     const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
     const booking   = useBookingDetail(bookingId);
     const submitMut = useSubmitReview();
@@ -89,12 +77,12 @@ export default function ReviewScreen() {
             <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
                 <View style={styles.successView}>
                     <Text style={styles.successIcon}>⭐</Text>
-                    <Text style={styles.successTitle}>Already reviewed</Text>
+                    <Text style={styles.successTitle}>{t('review.already')}</Text>
                     <Text style={styles.successSub}>
-                        You've already submitted a review for this trip.
+                        {t('review.already_sub')}
                     </Text>
                     <Pressable style={styles.doneBtn} onPress={() => router.back()}>
-                        <Text style={styles.doneBtnText}>Back</Text>
+                        <Text style={styles.doneBtnText}>{t('common.back')}</Text>
                     </Pressable>
                 </View>
             </SafeAreaView>
@@ -107,15 +95,15 @@ export default function ReviewScreen() {
             <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
                 <View style={styles.successView}>
                     <Text style={styles.successIcon}>🌟</Text>
-                    <Text style={styles.successTitle}>Thank you!</Text>
+                    <Text style={styles.successTitle}>{t('review.thanks')}</Text>
                     <Text style={styles.successSub}>
-                        Your feedback helps us improve Adrash for all passengers.
+                        {t('review.thanks_sub')}
                     </Text>
                     <Pressable
                         style={styles.doneBtn}
                         onPress={() => router.back()}
                     >
-                        <Text style={styles.doneBtnText}>Done</Text>
+                        <Text style={styles.doneBtnText}>{t('common.done')}</Text>
                     </Pressable>
                 </View>
             </SafeAreaView>
@@ -125,9 +113,7 @@ export default function ReviewScreen() {
     const route    = booking.data?.trip?.route;
     const driver   = booking.data?.trip?.driver;
     const depTime  = booking.data?.trip?.departureTime
-        ? new Date(booking.data.trip.departureTime).toLocaleDateString('en-ET', {
-              weekday: 'short', month: 'short', day: 'numeric',
-          })
+        ? safeFormat(booking.data.trip.departureTime, (d) => formatDayForLang(d, i18n.language))
         : null;
 
     return (
@@ -139,9 +125,9 @@ export default function ReviewScreen() {
                 {/* ── Header ── */}
                 <View style={styles.header}>
                     <Pressable onPress={() => router.back()} style={styles.backBtn}>
-                        <Text style={styles.back}>←</Text>
+                        <Text style={styles.back}>{ARROWS.back}</Text>
                     </Pressable>
-                    <Text style={styles.title}>Rate your trip</Text>
+                    <Text style={styles.title}>{t('review.title')}</Text>
                     <View style={{ width: 36 }} />
                 </View>
 
@@ -160,7 +146,7 @@ export default function ReviewScreen() {
                                     </Text>
                                 </View>
                                 <Text style={styles.driverName}>
-                                    {driver.fullName ?? driver.name ?? 'Your driver'}
+                                    {driver.fullName ?? driver.name ?? t('review.your_driver')}
                                 </Text>
                             </View>
                         )}
@@ -169,7 +155,7 @@ export default function ReviewScreen() {
 
                 {/* ── Star rating ── */}
                 <View style={styles.starsCard}>
-                    <Text style={styles.starsPrompt}>How was your experience?</Text>
+                    <Text style={styles.starsPrompt}>{t('review.question')}</Text>
                     <View style={styles.starsRow}>
                         {[1, 2, 3, 4, 5].map((s) => (
                             <Pressable
@@ -177,7 +163,7 @@ export default function ReviewScreen() {
                                 onPress={() => setScore(s)}
                                 style={styles.starBtn}
                                 accessibilityRole="button"
-                                accessibilityLabel={`${s} star${s > 1 ? 's' : ''}`}
+                                accessibilityLabel={t('review.stars_a11y', { n: s })}
                             >
                                 <Text style={[styles.star, s <= score && styles.starFilled]}>
                                     ★
@@ -186,15 +172,15 @@ export default function ReviewScreen() {
                         ))}
                     </View>
                     {score > 0 && (
-                        <Text style={styles.starLabel}>{STAR_LABELS[score]}</Text>
+                        <Text style={styles.starLabel}>{t(`review.star_${score}`)}</Text>
                     )}
                 </View>
 
                 {/* ── Comment ── */}
                 <View style={styles.commentCard}>
                     <Text style={styles.commentLabel}>
-                        Tell us about your experience{' '}
-                        <Text style={styles.commentOptional}>(optional)</Text>
+                        {t('review.comment')}{' '}
+                        <Text style={styles.commentOptional}>{t('review.optional')}</Text>
                     </Text>
 
                     {/* Quick-fill chips */}
@@ -203,9 +189,9 @@ export default function ReviewScreen() {
                             <Pressable
                                 key={chip}
                                 style={styles.chip}
-                                onPress={() => appendChip(chip)}
+                                onPress={() => appendChip(t(chip))}
                             >
-                                <Text style={styles.chipText}>{chip}</Text>
+                                <Text style={styles.chipText}>{t(chip)}</Text>
                             </Pressable>
                         ))}
                     </View>
@@ -216,7 +202,7 @@ export default function ReviewScreen() {
                         onChangeText={(v) => setComment(v.slice(0, MAX_CHARS))}
                         multiline
                         numberOfLines={4}
-                        placeholder="Share your thoughts…"
+                        placeholder={t('review.placeholder')}
                         placeholderTextColor={Colors.text.disabled}
                         textAlignVertical="top"
                     />
@@ -243,12 +229,12 @@ export default function ReviewScreen() {
                     {submitMut.isPending ? (
                         <ActivityIndicator color="#fff" />
                     ) : (
-                        <Text style={styles.submitBtnText}>Submit review</Text>
+                        <Text style={styles.submitBtnText}>{t('review.submit')}</Text>
                     )}
                 </Pressable>
 
                 <Pressable style={styles.skipBtn} onPress={() => router.back()}>
-                    <Text style={styles.skipBtnText}>Skip for now</Text>
+                    <Text style={styles.skipBtnText}>{t('review.skip')}</Text>
                 </Pressable>
 
                 <View style={{ height: Spacing.xl }} />

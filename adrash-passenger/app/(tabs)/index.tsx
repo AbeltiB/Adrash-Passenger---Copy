@@ -32,6 +32,10 @@ import { routeService } from '@/features/passenger-booking/services/routeService
 import { useAuthStore } from '@/features/auth/store/authStore';
 import { useLogout } from '@/features/auth/hooks/useLogout';
 import { useProfile } from '@/features/profile/hooks/useProfile';
+import { ARROWS } from '@/lib/rtl';
+import { ethiopiaDate, ethiopiaMs, ethiopiaTime, isDateString } from '@/lib/ethiopiaTime';
+import { formatDayForLang, formatDuration } from '@/utils/date';
+import { useToday } from '@/hooks/useToday';
 import { MMKVKeys } from '@/constants/mmkvKeys';
 import { readBoolean } from '@/lib/storage';
 import { PIN_LOGIN_ENABLED } from '@/features/auth/config';
@@ -52,6 +56,7 @@ function getInitials(name: string | null | undefined): string {
 }
 
 function AvatarMenu() {
+    const { t } = useTranslation();
     const [visible, setVisible] = useState(false);
     const user = useAuthStore((s) => s.user);
     const { data: profile } = useProfile();
@@ -60,7 +65,7 @@ function AvatarMenu() {
     const fullName    = profile?.fullName ?? (user?.firstName ? `${user.firstName} ${user.lastName ?? ''}`.trim() : null);
     const initials    = getInitials(fullName);
     const hasInitials = initials.length > 0;
-    const displayName = fullName ?? 'My Account';
+    const displayName = fullName ?? t('home.my_account');
     const displayPhone = profile?.phone ?? user?.phoneNumber ?? null;
 
     return (
@@ -69,7 +74,7 @@ function AvatarMenu() {
                 style={styles.avatar}
                 onPress={() => setVisible(true)}
                 accessibilityRole="button"
-                accessibilityLabel="Account menu"
+                accessibilityLabel={t('home.my_account')}
             >
                 <Text style={styles.avatarText}>{hasInitials ? initials : '?'}</Text>
             </Pressable>
@@ -89,13 +94,13 @@ function AvatarMenu() {
                         <View style={styles.menuDivider} />
                         <TouchableOpacity style={styles.menuItem} onPress={() => { setVisible(false); router.push('/(tabs)/profile'); }}>
                             <Text style={styles.menuItemIcon}>👤</Text>
-                            <Text style={styles.menuItemText}>View Profile</Text>
+                            <Text style={styles.menuItemText}>{t('home.view_profile')}</Text>
                         </TouchableOpacity>
                         <View style={styles.menuDivider} />
                         <TouchableOpacity style={styles.menuItem} onPress={() => { setVisible(false); logout(); }} disabled={isPending}>
                             <Text style={styles.menuItemIcon}>🚪</Text>
                             <Text style={[styles.menuItemText, styles.menuItemDanger]}>
-                                {isPending ? 'Logging out…' : 'Logout'}
+                                {isPending ? t('profile.logging_out') : t('profile.logout')}
                             </Text>
                         </TouchableOpacity>
                     </Pressable>
@@ -180,7 +185,7 @@ function CityInput({ label, icon, value, placeholder, allCities, onChangeText, o
 // ─── Home tab ─────────────────────────────────────────────────────────────────
 
 export default function HomeTab() {
-    const { t } = useTranslation();
+    const { t, i18n } = useTranslation();
     const user = useAuthStore((s) => s.user);
     const {
         origin, destination, date, time, passengersCount,
@@ -222,16 +227,11 @@ export default function HomeTab() {
         [recentSearches, currentUserId],
     );
 
-    // Reset date/time to "now" on every mount.
-    // MMKV persists the store, so the date freezes at first install and never
-    // auto-advances. This ensures the search form always starts from today.
+    // The app can stay open overnight: never keep a day that has passed.
+    const today = useToday();
     useEffect(() => {
-        const now = new Date();
-        const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-        const currentTime = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-        setSearch({ date: todayStr, time: currentTime });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
+        if (date < today) setSearch({ date: today, time: ethiopiaTime() });
+    }, [date, today, setSearch]);
 
     const search = () => {
         try {
@@ -261,7 +261,7 @@ export default function HomeTab() {
                         <Pressable
                             style={styles.iconBtn}
                             onPress={() => router.push('/(tabs)/notifications')}
-                            accessibilityLabel="Notifications"
+                            accessibilityLabel={t('notifications.title')}
                         >
                             <Text style={styles.iconBtnText}>🔔</Text>
                         </Pressable>
@@ -278,7 +278,7 @@ export default function HomeTab() {
                     <Text style={styles.pinBannerText}>🔒 {t('profile.pin_reminder')}</Text>
                     <View style={styles.pinBannerActions}>
                         <Pressable onPress={() => router.push('/(tabs)/profile')} style={styles.pinBannerBtn}>
-                            <Text style={styles.pinBannerBtnText}>{t('profile.set_pin')} →</Text>
+                            <Text style={styles.pinBannerBtnText}>{t('profile.set_pin')} {ARROWS.next}</Text>
                         </Pressable>
                         <Pressable onPress={() => setPinBannerVisible(false)} style={styles.pinBannerDismiss}>
                             <Text style={styles.pinBannerDismissText}>✕</Text>
@@ -302,7 +302,7 @@ export default function HomeTab() {
                         label={t('home.from')}
                         icon="🚏"
                         value={origin}
-                        placeholder="e.g. Addis Ababa"
+                        placeholder={t('home.example_from')}
                         allCities={allCities}
                         onChangeText={(v) => { setSearch({ origin: v }); selectPickup(null); selectRoute(null); }}
                         onSelect={(city) => { setSearch({ origin: city }); selectPickup(null); selectRoute(null); }}
@@ -314,7 +314,7 @@ export default function HomeTab() {
                         <Pressable
                             style={styles.swapBtn}
                             onPress={() => { swap(); selectPickup(null); selectRoute(null); }}
-                            accessibilityLabel="Swap origin and destination"
+                            accessibilityLabel={t('home.swap')}
                         >
                             <Text style={styles.swapIcon}>⇅</Text>
                         </Pressable>
@@ -326,7 +326,7 @@ export default function HomeTab() {
                         label={t('home.to')}
                         icon="📍"
                         value={destination}
-                        placeholder="e.g. Hawassa"
+                        placeholder={t('home.example_to')}
                         allCities={allCities}
                         onChangeText={(v) => { setSearch({ destination: v }); selectRoute(null); }}
                         onSelect={(city) => { setSearch({ destination: city }); selectRoute(null); }}
@@ -363,7 +363,7 @@ export default function HomeTab() {
                             <View style={styles.counterValueWrap}>
                                 <Text style={styles.counterValue}>{passengersCount}</Text>
                                 <Text style={styles.counterValueLabel}>
-                                    {passengersCount === 1 ? 'passenger' : 'passengers'}
+                                    {t('home.passenger_label')}
                                 </Text>
                             </View>
                             <Pressable
@@ -435,11 +435,10 @@ export default function HomeTab() {
                                                 {r.originCity}  →  {r.destinationCity}
                                             </Text>
                                             <Text style={styles.routeCardSub}>
-                                                {r.distanceKm} km  ·  {Math.floor(r.estimatedDurationMin / 60)}h{' '}
-                                                {r.estimatedDurationMin % 60 > 0 ? `${r.estimatedDurationMin % 60}m` : ''}
+                                                {t('home.km', { n: r.distanceKm })}  ·  {formatDuration(r.estimatedDurationMin)}
                                             </Text>
                                         </View>
-                                        <Text style={styles.routeCardChev}>›</Text>
+                                        <Text style={styles.routeCardChev}>{ARROWS.chevron}</Text>
                                     </View>
                                 </Pressable>
                             ))
@@ -461,9 +460,10 @@ export default function HomeTab() {
                                         // search happened to be made on, possibly weeks ago. Reusing
                                         // it verbatim silently sends the user searching a past date
                                         // with no indication why no trips turn up.
-                                        const now = new Date();
-                                        const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-                                        setSearch({ origin: r.origin, destination: r.destination, date: todayStr });
+                                        setSearch({
+                                            origin: r.origin, destination: r.destination,
+                                            date: ethiopiaDate(), time: ethiopiaTime(),
+                                        });
                                         selectRoute(null);
                                     } catch { /* guard against corrupt saved search */ }
                                     router.push('/(tabs)/search/results');
@@ -478,9 +478,11 @@ export default function HomeTab() {
                                                 {r.origin}  →  {r.destination}
                                             </Text>
                                         </View>
-                                        <Text style={styles.routeCardSub}>{r.date}</Text>
+                                        <Text style={styles.routeCardSub}>
+                                            {isDateString(r.date) ? formatDayForLang(ethiopiaMs(r.date), i18n.language) : r.date}
+                                        </Text>
                                     </View>
-                                    <Text style={styles.routeCardChev}>›</Text>
+                                    <Text style={styles.routeCardChev}>{ARROWS.chevron}</Text>
                                 </View>
                             </Pressable>
                         ))}

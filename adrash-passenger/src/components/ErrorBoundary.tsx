@@ -5,6 +5,7 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import * as Sentry from '@sentry/react-native';
+import i18n from '../lib/i18n';
 import { Colors, Spacing, BorderRadius } from '../constants';
 
 // ─── Fallback UI ──────────────────────────────────────────────────────────────
@@ -19,9 +20,9 @@ function ErrorFallback({
     return (
         <View style={styles.container}>
             <Text style={styles.emoji}>⚠️</Text>
-            <Text style={styles.title}>Something went wrong</Text>
+            <Text style={styles.title}>{i18n.t('common.error')}</Text>
             <Text style={styles.sub}>
-                The app ran into an unexpected error. It has been reported automatically.
+                {i18n.t('errors.crash_body')}
             </Text>
             {__DEV__ && (
                 <View style={styles.devBox}>
@@ -31,7 +32,7 @@ function ErrorFallback({
                 </View>
             )}
             <Pressable style={styles.btn} onPress={resetError} accessibilityRole="button">
-                <Text style={styles.btnText}>Try again</Text>
+                <Text style={styles.btnText}>{i18n.t('common.retry')}</Text>
             </Pressable>
         </View>
     );

@@ -4,6 +4,7 @@ import { ENDPOINTS } from '../../../api/endpoints';
 import { clearAllSecureData } from '../utils/token';
 import { useAuthStore } from '../store/authStore';
 import { useBookingFlowStore } from '../../passenger-booking/store/bookingFlowStore';
+import { rememberAgreement } from '../../agreements/afterSignIn';
 import { queryClient } from '../../../lib/queryClient';
 import { removeKey } from '../../../lib/storage';
 import { MMKVKeys } from '../../../constants/mmkvKeys';
@@ -25,6 +26,7 @@ export function useLogout() {
         onSettled: async () => {
             await clearAllSecureData();
             logout();
+            rememberAgreement(null);
             useBookingFlowStore.getState().resetFlow();
             removeKey(MMKVKeys.PIN_HAS_BEEN_SET);
             queryClient.clear();

@@ -7,6 +7,7 @@ import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Colors, Spacing, BorderRadius } from '../../src/constants';
 import { errorMessage } from '../../src/features/passenger-booking/utils/errors';
+import { ARROWS, LTR } from '../../src/lib/rtl';
 import { useOtpSend } from '../../src/features/auth/hooks/useOtpSend';
 import { isShortLoginId } from '../../src/features/auth/config';
 
@@ -81,7 +82,7 @@ export default function PhoneScreen() {
   return (
     <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
       <Pressable style={styles.back} onPress={() => router.back()}>
-        <Text style={styles.backText}>← Back</Text>
+        <Text style={styles.backText}>{ARROWS.back} {t('common.back')}</Text>
       </Pressable>
 
       <View style={styles.content}>
@@ -91,7 +92,7 @@ export default function PhoneScreen() {
         <Text style={styles.title}>{t('auth.phone.title')}</Text>
         <Text style={styles.subtitle}>{t('auth.phone.subtitle')}</Text>
 
-        <View style={styles.inputRow}>
+        <View style={[styles.inputRow, LTR]}>
           <View style={styles.flagBox}>
             <Text style={styles.flag}>🇪🇹</Text>
             <Text style={styles.flagCode}>+251</Text>
@@ -122,7 +123,7 @@ export default function PhoneScreen() {
         {sendOtp.error ? <Text style={styles.error}>{errorMessage(sendOtp.error)}</Text> : null}
 
         <Text style={styles.formatHelper}>
-          Accepted: 09XXXXXXXX · 9XXXXXXXX · 07XXXXXXXX · 7XXXXXXXX
+          {t('auth.phone.accepted', { formats: '09XXXXXXXX · 9XXXXXXXX · 07XXXXXXXX · 7XXXXXXXX' })}
         </Text>
 
         <Pressable

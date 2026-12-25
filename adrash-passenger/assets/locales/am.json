@@ -21,7 +21,25 @@
         "skip": "ዝለል",
         "continue": "ቀጥል",
         "edit": "አርትዕ",
-        "share": "አጋራ"
+        "share": "አጋራ",
+        "passenger_n": "ተሳፋሪ {{n}}",
+        "passenger_of": "ተሳፋሪ {{n}} ከ{{total}}",
+        "passengers_n": "ተሳፋሪዎች፦ {{n}}",
+        "seats_n": "ወንበሮች፦ {{n}}",
+        "seat": "ወንበር",
+        "departure": "መነሻ ሰዓት",
+        "arrival_est": "መድረሻ (ግምት)",
+        "driver": "ሹፌር",
+        "vehicle": "ተሽከርካሪ",
+        "pickup_point": "የመነሻ ቦታ",
+        "dropoff": "መውረጃ",
+        "boarding": "መሳፈሪያ",
+        "origin": "መነሻ",
+        "destination": "መድረሻ",
+        "booking_ref": "የማስያዣ ቁጥር",
+        "ref": "ቁጥር",
+        "delete": "ሰርዝ",
+        "reward_points": "{{n}} ነጥብ"
     },
     "auth": {
         "splash": {
@@ -49,7 +67,8 @@
             "error_title": "ስምምነት ማስጫን አልተቻለም",
             "error_body": "ግንኙነትዎን ያረጋግጡ እና እንደገና ይሞክሩ።",
             "update_banner": "ውሎቻችን ተሻሽለዋል — ለመቀጠል ያንብቡ እና ይቀበሉ",
-            "accept_error": "ስምምነትዎ ሊመዘገብ አልቻለም። እንደገና ይሞክሩ።"
+            "accept_error": "ስምምነትዎ ሊመዘገብ አልቻለም። እንደገና ይሞክሩ።",
+            "version": "ስሪት {{version}} · ከ{{date}} ጀምሮ"
         },
         "phone": {
             "title": "ስልክ ቁጥርዎን ያስገቡ",
@@ -58,7 +77,8 @@
             "send_otp": "ኮድ ላክ",
             "sending": "በመላክ ላይ…",
             "invalid_phone": "ትክክለኛ የኢትዮጵያ ስልክ ቁጥር ያስገቡ",
-            "terms": "በመቀጠልዎ ውሎቻችን እና የግላዊነት ፖሊሲያችን ይስማማሉ"
+            "terms": "በመቀጠልዎ ውሎቻችን እና የግላዊነት ፖሊሲያችን ይስማማሉ",
+            "accepted": "ተቀባይነት ያላቸው፦ {{formats}}"
         },
         "otp": {
             "title": "የማረጋገጫ ኮድ ያስገቡ",
@@ -70,7 +90,8 @@
             "verifying": "በማረጋገጥ ላይ…",
             "verified": "✓ ተረጋግጧል! እየተዛወርን ነው…",
             "invalid_otp": "ኮዱ ትክክል አይደለም። እንደገና ሞክር።",
-            "expired_otp": "ኮዱ አልቋል። አዲስ ኮድ ይጠይቁ።"
+            "expired_otp": "ኮዱ አልቋል። አዲስ ኮድ ይጠይቁ።",
+            "phone_missing": "ስልክ ቁጥር የለም። እባክዎ ተመልሰው አዲስ ኮድ ይጠይቁ።"
         },
         "setup": {
             "title": "ምን ብለን እንጥራዎ?",
@@ -101,7 +122,8 @@
             "use_otp": "በምትኩ OTP ይጠቀሙ",
             "sending": "ኮድ በመላክ ላይ…",
             "switch_account": "ሌላ መለያ ይጠቀሙ",
-            "switch_account_full": "በሌላ መለያ ይግቡ"
+            "switch_account_full": "በሌላ መለያ ይግቡ",
+            "attempts_left": "የቀሩ ሙከራዎች፦ {{n}}"
         }
     },
     "home": {
@@ -128,7 +150,14 @@
         "search_results_title": "ያሉ መስመሮች",
         "loading_routes": "መስመሮች በመጫን ላይ",
         "could_not_load": "መስመሮች ማስጫን አልተቻለም",
-        "check_connection": "ግንኙነትዎን ያረጋግጡ እና እንደገና ይሞክሩ።"
+        "check_connection": "ግንኙነትዎን ያረጋግጡ እና እንደገና ይሞክሩ።",
+        "my_account": "የእኔ መለያ",
+        "view_profile": "መገለጫ ይመልከቱ",
+        "example_from": "ምሳሌ፦ Addis Ababa",
+        "example_to": "ምሳሌ፦ Hawassa",
+        "swap": "መነሻና መድረሻን ቀያይር",
+        "passenger_label": "ተሳፋሪዎች",
+        "km": "{{n}} ኪ.ሜ"
     },
     "route": {
         "details_title": "የመስመር ዝርዝሮች",
@@ -149,7 +178,18 @@
             "checking_seats": "የመቀመጫ አቅርቦት በመፈተሽ ላይ…",
             "not_enough_seats": "በዚህ ጉዞ ላይ {{count}} መቀመጫ(ዎች) ብቻ ቀርተዋል። የተሳፋሪዎችን ቁጥር ይቀንሱ ወይም ሌላ ጉዞ ይምረጡ።",
             "trip_not_configured": "ይህ ጉዞ እስካሁን መቀመጫ አልተዘጋጀለትም — ይህ በእርስዎ ሊስተካከል የሚችል አይደለም። እባክዎ ሌላ ጉዞ ይምረጡ ወይም ድጋፍን ያግኙ።",
-            "seat_check_failed": "የመቀመጫ አቅርቦትን ማረጋገጥ አልተቻለም። እባክዎ እንደገና ይሞክሩ።"
+            "seat_check_failed": "የመቀመጫ አቅርቦትን ማረጋገጥ አልተቻለም። እባክዎ እንደገና ይሞክሩ።",
+            "route_overview": "የመስመር አጠቃላይ እይታ",
+            "terminal": "ተርሚናል",
+            "your_point": "የእርስዎ መሳፈሪያ",
+            "point": "መሳፈሪያ ቦታ",
+            "loading": "መስመር በመጫን ላይ…",
+            "load_error": "ማቆሚያዎችን መጫን አልተቻለም",
+            "choose": "መሳፈሪያ ቦታ ይምረጡ",
+            "select": "መሳፈሪያ ቦታ ይምረጡ",
+            "none": "ለዚህ መስመር መሳፈሪያ ቦታ የለም።",
+            "destination": "መድረሻዎ (የተወሰነ)",
+            "other_trip": "ሌላ ጉዞ ይምረጡ"
         },
         "seats": {
             "title": "ወንበሮቻቸውን ይምረጡ",
@@ -157,7 +197,12 @@
             "available": "ያለ",
             "occupied": "የተያዘ",
             "selected_label": "ተመርጧል",
-            "confirm_seats": "ወንበሮቹን አረጋግጥ"
+            "confirm_seats": "ወንበሮቹን አረጋግጥ",
+            "need": "ለመምረጥ ወንበር ይንኩ ({{n}} ያስፈልጋል)",
+            "progress": "{{n}} ከ{{total}} ተመርጧል",
+            "loading": "የወንበር ካርታ በመጫን ላይ…",
+            "load_error": "ወንበሮችን መጫን አልተቻለም",
+            "none": "ለዚህ ጉዞ የወንበር መረጃ ገና የለም።"
         },
         "passengers": {
             "title": "የተሳፋሪ ዝርዝሮች",
@@ -170,7 +215,14 @@
             "invalid_phone": "ትክክለኛ የኢትዮጵያ ስልክ ቁጥር ያስገቡ",
             "required_field": "ይህ መስክ ያስፈልጋል",
             "kin_required": "የቅርብ ዘመድ መረጃ ያስፈልጋል",
-            "continue": "ማስያዝ ይገምግሙ"
+            "continue": "ማስያዝ ይገምግሙ",
+            "emergency": "የአደጋ ጊዜ ተጠሪ",
+            "same": "ከተሳፋሪው ጋር አንድ",
+            "same_hint": "የተሳፋሪው ስምና ስልክ ጥቅም ላይ ውሏል። ሌላ ተጠሪ ለመጠቀም ከታች ያስተካክሉ።",
+            "use_same": "የተሳፋሪውን ተጠቀም",
+            "name_required": "የተሳፋሪው ሙሉ ስም ያስፈልጋል።",
+            "kin_name_required": "የአደጋ ጊዜ ተጠሪ ስም ያስፈልጋል።",
+            "kin_phone_invalid": "ለአደጋ ጊዜ ተጠሪ ትክክለኛ የኢትዮጵያ ስልክ ቁጥር ያስገቡ።"
         },
         "summary": {
             "title": "የትዕዛዝ ማጠቃለያ",
@@ -187,7 +239,17 @@
             "no_balance": "ሊተገበሩ የሚችሉ ነጥቦች የሉም",
             "create_booking": "ማስያዝ ፍጠር",
             "creating": "ማስያዝ እየተፈጠረ ነው…",
-            "proceed_to_payment": "ወደ ክፍያ ቀጥል"
+            "proceed_to_payment": "ወደ ክፍያ ቀጥል",
+            "check_seats": "ለእያንዳንዱ ተሳፋሪ ወንበር ይምረጡ። እባክዎ ተመልሰው እንደገና ይሞክሩ።",
+            "too_many_pending": "ቀድሞውኑ 2 ያልተከፈሉ ማስያዣዎች አሉዎት። አዲስ ከማስያዝዎ በፊት አንዱን ይክፈሉ ወይም ይሰርዙ።",
+            "trip_unavailable": "ይህ ጉዞ ከእንግዲህ አይገኝም። እባክዎ ተመልሰው ሌላ ይምረጡ።",
+            "stops_invalid": "መሳፈሪያው ወይም መውረጃው ትክክል አይደለም። እባክዎ ተመልሰው እንደገና ይምረጡ።",
+            "points_failed": "የሽልማት ነጥቦችዎን መጠቀም አልተቻለም። ያለ ቅናሹ ለማስያዝ ይሞክሩ።",
+            "phone_invalid": "የአንድ ተሳፋሪ ስልክ ቁጥር ትክክል አይደለም። እባክዎ ተመልሰው ያስተካክሉ።",
+            "fare_by_point": "ዋጋው በመረጡት መሳፈሪያ ቦታ ላይ የተመሰረተ ነው።",
+            "fare_later": "ዋጋው በሚቀጥለው ደረጃ ይሰላል።",
+            "fare_shown": "ትክክለኛው መጠን ከመክፈልዎ በፊት ይታያል።",
+            "confirm_pay": "አረጋግጠው ይክፈሉ  ETB {{amount}}"
         },
         "payment": {
             "title": "ክፍያ",
@@ -201,18 +263,53 @@
             "provider_disabled": "የኦንላይን ክፍያ ለጊዜው አይገኝም። እባክዎ ቆይተው እንደገና ይሞክሩ።",
             "provider_unavailable": "የክፍያ አቅራቢ አሁን አይደርስም። እባክዎ እንደገና ይሞክሩ።",
             "provider_error": "ክፍያ በአቅራቢ ውድቅ ሆነ። ሌላ ዘዴ ይሞክሩ።",
-            "idempotency_hint": "ሁለቴ መጫን ሁለቴ አይከፍልዎም።"
+            "idempotency_hint": "ሁለቴ መጫን ሁለቴ አይከፍልዎም።",
+            "total_due": "ጠቅላላ የሚከፈል",
+            "account_a11y": "የክፍያ ስልክ ቁጥር",
+            "popular": "በብዛት የሚመረጥ",
+            "method": "የሞባይል ክፍያ",
+            "partner": {
+                "Telebirr": {
+                    "description": "የኢትዮ ቴሌኮም የሞባይል ገንዘብ",
+                    "instructions": "የTelebirr መተግበሪያዎን ይክፈቱ ወይም በስልክዎ የሚመጣውን የክፍያ ጥያቄ ይመልከቱና ያረጋግጡ።"
+                },
+                "CBEBirr": {
+                    "description": "የኢትዮጵያ ንግድ ባንክ",
+                    "instructions": "በስልክዎ ላይ የUSSD መልዕክት ይመጣል። ይከተሉትና የሚስጥር ቁጥርዎን ያስገቡ።"
+                },
+                "MPesa": {
+                    "description": "የSafaricom M-Pesa",
+                    "instructions": "በስልክዎ የክፍያ ጥያቄ ይደርስዎታል። በM-Pesa ዝርዝርዎ ያጽድቁት።"
+                }
+            }
         },
         "waiting": {
             "title": "ማረጋገጫ በመጠባበቅ ላይ",
             "message": "ማስያዝዎ እየተሰራ ነው",
-            "please_wait": "እባክዎ ይጠብቁ…"
+            "please_wait": "እባክዎ ይጠብቁ…",
+            "leave_title": "ክፍያ በሂደት ላይ",
+            "leave_body": "ክፍያዎ ገና እየተረጋገጠ ነው። አሁን ከወጡ እንደገና ከመክፈልዎ በፊት «ጉዞዎቼ»ን ይመልከቱ። ይውጡ?",
+            "stay": "ቆይ",
+            "leave": "ውጣ",
+            "timed_out": "የክፍያ ጊዜ አልቋል",
+            "failed": "ክፍያው አልተሳካም",
+            "failed_body": "ክፍያው አልተጠናቀቀም። እባክዎ እንደገና ይሞክሩ።",
+            "timed_out_body": "ገና ማረጋገጫ አላገኘንም። ገንዘብ ከተቀነሰብዎ እንደገና ከመክፈልዎ በፊት «ጉዞዎቼ»ን ይመልከቱ።",
+            "expires_in": "በ{{minutes}} ደቂቃ ያበቃል",
+            "check_now": "አሁን አረጋግጥ",
+            "other_method": "ሌላ ዘዴ ይሞክሩ"
         },
         "confirmation": {
             "title": "ማስያዝ ተረጋግጧል!",
             "booking_id": "የማስያዝ መለያ: {{id}}",
             "view_ticket": "ትኬት ይመልከቱ",
-            "go_home": "ወደ መነሻ ተመለስ"
+            "go_home": "ወደ መነሻ ተመለስ",
+            "not_yet": "ገና አልተረጋገጠም",
+            "cancelled": "ይህ ማስያዣ ተሰርዟል፤ ስለዚህ ትኬት የለም።",
+            "unconfirmed": "ይህን ማስያዣ ማረጋገጥ አልቻልንም። ከመሳፈርዎ በፊት «ጉዞዎቼ»ን ይመልከቱ።",
+            "tickets_ready": "ትኬቶችዎ ዝግጁ ናቸው። እያንዳንዱ ተሳፋሪ ከታች የራሱ QR ኮድ አለው።",
+            "ticket_ready": "ትኬትዎ ዝግጁ ነው። ለመሳፈር QR ኮዱን ያሳዩ።",
+            "my_trips": "ጉዞዎቼን ይመልከቱ"
         },
         "date_picker": {
             "title": "ቀን እና ሰዓት ይምረጡ",
@@ -257,7 +354,18 @@
         "hold_expired": "የክፍያ ጊዜው አልፏል።",
         "no_longer_payable": "ለዚህ ማስያዝ ከእንግዲህ መክፈል አይቻልም። እባክዎ እንደገና ያስይዙ።",
         "cancel_unpaid_note": "ይህ ማስያዝ ገና አልተከፈለም፤ ስለዚህ የሚመለስ ገንዘብ የለም። አሁን ክፍያ ካጸደቁ፣ ከመሰረዝዎ በፊት እስኪጠናቀቅ ይጠብቁ።",
-        "group_qr": "ለመላው ቡድንዎ አንድ QR ኮድ። ሲሳፈሩ ያሳዩት።"
+        "group_qr": "ለመላው ቡድንዎ አንድ QR ኮድ። ሲሳፈሩ ያሳዩት።",
+        "status": {
+            "Confirmed": "ተረጋግጧል",
+            "CheckedIn": "ተሳፍሯል",
+            "Completed": "ተጠናቋል",
+            "Pending": "በመጠባበቅ ላይ",
+            "Cancelled": "ተሰርዟል",
+            "NoShow": "አልተገኙም",
+            "Scheduled": "መርሐ ግብር ተይዞለታል",
+            "InProgress": "በጉዞ ላይ"
+        },
+        "separate_tickets": "🎫 የተለያዩ ትኬቶች፦ {{n}}። የእያንዳንዱን ተሳፋሪ QR ለማየት «ትኬት ይመልከቱ»ን ይክፈቱ።"
     },
     "rewards": {
         "title": "ሽልማቶች",
@@ -282,14 +390,35 @@
         "how_referral": "ጓደኛ የመጀመሪያ ጉዞ ሲወስዱ 50 ነጥብ ያግኙ",
         "refer_title": "ጓደኛ ያሳትፉ",
         "history_error": "ታሪክ ማስጫን አልተቻለም",
-        "start_earning": "ነጥቦች ለማግኘት የመጀመሪያ ጉዞዎን ይጠናቀቁ!"
+        "start_earning": "ነጥቦች ለማግኘት የመጀመሪያ ጉዞዎን ይጠናቀቁ!",
+        "type": {
+            "Earn": "የተገኘ",
+            "Redeem": "ጥቅም ላይ የዋለ",
+            "Referral": "ጓደኛ በመጋበዝ",
+            "RedeemReversal": "የተመለሰ ነጥብ"
+        }
     },
     "notifications": {
         "title": "ማሳወቂያዎች",
         "mark_all_read": "ሁሉንም ያንብቡ",
         "could_not_load": "ማሳወቂያዎች ማስጫን አልተቻለም",
         "all_caught_up": "ሁሉም ተዘምኗል",
-        "empty_sub": "እስካሁን ምንም ማሳወቂያ የለም። ደህና ጉዞ!"
+        "empty_sub": "እስካሁን ምንም ማሳወቂያ የለም። ደህና ጉዞ!",
+        "channel": {
+            "InApp": "በመተግበሪያ",
+            "Sms": "ኤስኤምኤስ"
+        },
+        "event": {
+            "BookingConfirmed": "ማስያዣ ሲረጋገጥ",
+            "DriverAssigned": "ሹፌር ሲመደብ",
+            "BusEnRoute": "አውቶቡሱ በመንገድ ላይ",
+            "ArrivedAtPickup": "አውቶቡሱ መሳፈሪያ ሲደርስ",
+            "TripStarted": "ጉዞ ሲጀመር",
+            "TripCompleted": "ጉዞ ሲጠናቀቅ",
+            "RefundProcessed": "ተመላሽ ሲፈጸም",
+            "PointsEarned": "ነጥብ ሲገኝ",
+            "Promotional": "ቅናሾችና ማስታወቂያዎች"
+        }
     },
     "profile": {
         "title": "መገለጫ",
@@ -342,7 +471,16 @@
         "pin_wrong": "ያሁኑ ፒን ትክክል አይደለም። እንደገና ይሞክሩ።",
         "terms_conditions": "ውሎች እና ፖሊሲ",
         "terms_conditions_sub": "ውሎቻችን እና የግላዊነት ፖሊሲ ያንብቡ",
-        "language_sync_error": "የቋንቋ ምርጫዎ ወደ መለያዎ ሊቀመጥ አልቻለም — የSMS ማሳወቂያዎች ይህ እስኪስተካከል ድረስ በቀድሞው ቋንቋ ሊደርሱ ይችላሉ። መተግበሪያው አሁን በአዲሱ ቋንቋዎ እየሰራ ነው።"
+        "language_sync_error": "የቋንቋ ምርጫዎ ወደ መለያዎ ሊቀመጥ አልቻለም — የSMS ማሳወቂያዎች ይህ እስኪስተካከል ድረስ በቀድሞው ቋንቋ ሊደርሱ ይችላሉ። መተግበሪያው አሁን በአዲሱ ቋንቋዎ እየሰራ ነው።",
+        "in_discounts": "≈ ETB {{amount}} ቅናሽ",
+        "referral_stats": "የጋበዟቸው ጓደኞች፦ {{friends}} · ያገኙት ነጥብ፦ {{points}}",
+        "referral_share": "በአድራሽ ይቀላቀሉኝ፤ የኢትዮጵያ የከተማ አቋራጭ አውቶቡስ ማስያዣ መተግበሪያ! ኮዴን {{code}} ተጠቅመው ተጨማሪ ነጥብ ያግኙ። {{link}}",
+        "no_prefs": "ገና ምርጫዎች የሉም",
+        "no_prefs_sub": "የማሳወቂያ ቅንብሮችዎ ሲዘጋጁ እዚህ ይታያሉ።",
+        "privacy": "የግላዊነት ፖሊሲ",
+        "privacy_sub": "መረጃዎን እንዴት እንደምንይዝ",
+        "pin_enter": "ባለ 6 አሃዝ PIN ያስገቡ።",
+        "pin_length": "PIN 6 አሃዝ መሆን አለበት።"
     },
     "errors": {
         "generic": "ችግር ተፈጥሯል። እንደገና ይሞክሩ።",
@@ -350,7 +488,8 @@
         "unauthorized": "ለመቀጠል እባክዎ ይግቡ።",
         "not_found": "አልተገኘም።",
         "server": "የሰርቨር ስህተት። በኋላ ይሞክሩ።",
-        "validation": "ግብዓትዎን ያረጋግጡ።"
+        "validation": "ግብዓትዎን ያረጋግጡ።",
+        "crash_body": "መተግበሪያው ያልተጠበቀ ስህተት አጋጥሞታል። ስህተቱ በራሱ ሪፖርት ተደርጓል።"
     },
     "sos": {
         "title": "አደጋ ጊዜ",
@@ -360,5 +499,126 @@
         "call_driver": "ሹፌር",
         "share_trip": "ጉዞዬን እና ያለሁበትን ቦታ አጋራ",
         "share_message": "ከ{{from}} ወደ {{to}} በሚሄድ የአድራሽ አውቶቡስ ላይ ነኝ።"
+    },
+    "time": {
+        "m": "{{m}} ደቂቃ",
+        "h": "{{h}} ሰዓት",
+        "hm": "{{h}} ሰዓት {{m}} ደቂቃ",
+        "just_now": "አሁን",
+        "minutes_ago": "ከ{{m}} ደቂቃ በፊት",
+        "hours_ago": "ከ{{h}} ሰዓት በፊት",
+        "days_ago": "ከ{{d}} ቀን በፊት",
+        "yesterday": "ትናንት"
+    },
+    "tabs": {
+        "home": "መነሻ",
+        "trips": "ጉዞዎች"
+    },
+    "results": {
+        "earliest": "ቀድሞ የሚነሳ",
+        "cheapest": "ርካሽ",
+        "most_seats": "ብዙ ወንበር",
+        "finding": "ጉዞዎችን በመፈለግ ላይ…",
+        "none": "ምንም መጪ ጉዞ አልተገኘም",
+        "none_sub": "ሌላ ቀን ይሞክሩ ወይም ከመነሻ ገጹ መስመር ይምረጡ",
+        "change_search": "ፍለጋ ቀይር",
+        "found": "የተገኙ ጉዞዎች፦ {{n}}",
+        "from_time": "ከ{{time}} ጀምሮ",
+        "earlier": "በዚያ ቀን ቀደም ብሎ",
+        "none_from_time": "ከ{{time}} በኋላ ጉዞ የለም። እነዚህ በዚያው ቀን ቀደም ብለው ይነሳሉ።",
+        "price_from": "ከ",
+        "per_seat": "/ ወንበር",
+        "price": "ዋጋ",
+        "at_booking": "ሲያስይዙ",
+        "sold_out": "ተሸጦ አልቋል",
+        "few_left": "የቀሩ ወንበሮች፦ {{n}} — ፈጥነው ያስይዙ!",
+        "seats_available": "ወንበሮች አሉ",
+        "trip_at": "በ{{time}} የሚነሳ ጉዞ"
+    },
+    "ticket": {
+        "official": "ይፋዊ የጉዞ ደረሰኝ",
+        "confirmed": "ማስያዣው ተረጋግጧል",
+        "purchased": "የተገዛበት",
+        "own_pass": "የዚህ ተሳፋሪ የራሱ መሳፈሪያ ፓስ። ሲሳፈሩ ያሳዩት።",
+        "show_driver": "ይህን ለሹፌሩ ያሳዩ",
+        "qr_pending": "QR ኮዱ ገና አልተዘጋጀም",
+        "qr_pending_sub": "ለማደስ ወደታች ይጎትቱ ወይም ትንሽ ቆይተው «ጉዞዎቼ»ን ይመልከቱ።",
+        "trip_details": "የጉዞ ዝርዝር",
+        "departure_ethiopian": "መነሻ (የኢትዮጵያ አቆጣጠር)",
+        "fare": "የዋጋ ዝርዝር",
+        "group_total": "የቡድን ድምር",
+        "fare_label": "ዋጋ",
+        "rewards_discount": "የሽልማት ቅናሽ",
+        "total_paid": "ጠቅላላ የተከፈለ",
+        "paid_together": "በአንድ ክፍያ አብሮ የተከፈለ",
+        "payment": "ክፍያ",
+        "method": "ዘዴ",
+        "status": "ሁኔታ",
+        "footer": "የ{{name}} ይፋዊ የአድራሽ የጉዞ ደረሰኝ።",
+        "footer_show": "ሲሳፈሩ ይህን QR ኮድ ወይም የማስያዣ ቁጥሩን ያሳዩ።",
+        "save_image": "እንደ ምስል አስቀምጥ",
+        "save_pdf": "እንደ PDF አስቀምጥ",
+        "image_failed": "የትኬቱን ምስል ማስቀመጥ አልተቻለም። እባክዎ እንደገና ይሞክሩ።",
+        "pdf_failed": "PDF መፍጠር አልተቻለም። እባክዎ እንደገና ይሞክሩ።",
+        "load_error": "ትኬቱን መጫን አልተቻለም",
+        "assigned_driver": "የተመደበ ሹፌር",
+        "driver_trips": "ጉዞዎች፦ {{n}}",
+        "call": "ደውል",
+        "bus": "አውቶቡስ",
+        "track_live": "አውቶቡሴን ተከታተል (ቀጥታ)"
+    },
+    "cancel": {
+        "refund_started": "የETB {{amount}} ተመላሽ ተጀምሯል። ከ3–5 የሥራ ቀናት ውስጥ ይደርሳል።",
+        "no_refund": "ማስያዣዎ ተሰርዟል። በስረዛ ፖሊሲው መሠረት ተመላሽ የለም።",
+        "load_error": "የስረዛ ዝርዝሮችን መጫን አልተቻለም",
+        "policy": "የስረዛ ፖሊሲ",
+        "too_late": "ይህ ማስያዣ ከእንግዲህ ሊሰረዝ አይችልም። አውቶቡሱ ሊነሳ ተቃርቧል ወይም ተነስቷል።",
+        "you_paid": "የከፈሉት",
+        "refund": "ተመላሽ",
+        "refund_pct": "ተመላሽ %",
+        "refund_note": "ተመላሹ ከ3–5 የሥራ ቀናት ውስጥ ወደ ከፈሉበት ዘዴ ይመለሳል።",
+        "passengers": "የሚሰረዙ ተሳፋሪዎች",
+        "understand": "የተመላሽ ፖሊሲውን ተረድቻለሁ፤ ይህን ማስያዣ መሰረዝ እፈልጋለሁ።",
+        "confirm": "ስረዛውን አረጋግጥ",
+        "keep": "ማስያዣዬን አቆይ"
+    },
+    "review": {
+        "already": "አስቀድሞ ተገምግሟል",
+        "already_sub": "ይህን ጉዞ አስቀድመው ገምግመዋል።",
+        "thanks": "እናመሰግናለን!",
+        "thanks_sub": "አስተያየትዎ አድራሽን ለሁሉም ተሳፋሪዎች እንድናሻሽል ይረዳናል።",
+        "title": "ጉዞዎን ይገምግሙ",
+        "your_driver": "ሹፌርዎ",
+        "question": "ጉዞዎ እንዴት ነበር?",
+        "stars_a11y": "ኮከቦች፦ {{n}}",
+        "star_1": "ደካማ",
+        "star_2": "ከአማካይ በታች",
+        "star_3": "አማካይ",
+        "star_4": "ጥሩ",
+        "star_5": "እጅግ በጣም ጥሩ",
+        "comment": "ስለ ጉዞዎ ይንገሩን",
+        "optional": "(አማራጭ)",
+        "placeholder": "ሀሳብዎን ያካፍሉን…",
+        "chip_1": "ምቹ ጉዞ",
+        "chip_2": "ጥሩ ሥነ ምግባር ያለው ሹፌር",
+        "chip_3": "ንጹህ አውቶቡስ",
+        "chip_4": "በሰዓቱ",
+        "chip_5": "ጥሩ መስመር",
+        "submit": "ግምገማ ላክ",
+        "skip": "ለአሁን ዝለል"
+    },
+    "tracking": {
+        "reconnecting": "እንደገና በመገናኘት ላይ…",
+        "lost": "ግንኙነት ተቋርጧል",
+        "reconnect": "እንደገና ተገናኝ",
+        "arriving_in": "ወደ መሳፈሪያዎ የሚደርሰው በ",
+        "minutes": "{{n}} ደቂቃ",
+        "showing": "የአውቶቡሱ የቅርብ ጊዜ ቦታ",
+        "waiting": "የቦታ መረጃ በመጠበቅ ላይ…",
+        "next_stop": "ቀጣይ ማቆሚያ፦ {{stop}}",
+        "no_map": "የቀጥታ ካርታ አይገኝም",
+        "no_map_sub": "የመድረሻ ሰዓቱንና ሁኔታውን ከታች ማየት ይችላሉ።",
+        "live": "ቀጥታ",
+        "connecting": "ከአውቶቡሱ ጋር በመገናኘት ላይ…"
     }
 }

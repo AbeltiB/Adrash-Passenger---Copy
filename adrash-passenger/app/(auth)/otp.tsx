@@ -3,7 +3,8 @@
 //
 // Post-verification routing:
 //   isNewUser || needsSetup  → /(auth)/setup        (profile setup for brand new accounts)
-//   agreementRequired        → /(auth)/agreement    (terms changed, then go home)
+//   agreementRequired        → sends the "I agree" from before sign-in, or
+//                              /(auth)/agreement if that isn't enough
 //   returning                → /(tabs)              (straight home)
 //
 // PIN setup is optional and done from Profile → Security after login.
@@ -23,7 +24,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Colors, Spacing, BorderRadius } from '../../src/constants';
 import { useOtpSend } from '../../src/features/auth/hooks/useOtpSend';
 import { errorMessage } from '../../src/features/passenger-booking/utils/errors';
+import { enterApp, stillNeedsAgreement } from '../../src/features/agreements/afterSignIn';
 import { useOtpVerify } from '../../src/features/auth/hooks/useOtpVerify';
+import { ARROWS, LTR } from '../../src/lib/rtl';
 import { isShortLoginId } from '../../src/features/auth/config';
 
 const RESEND_SECONDS = 60;
@@ -74,7 +77,7 @@ export default function OtpScreen() {
         const code = codeDigits.join('');
         if (code.length < 6 || verifying) return;
         if (!phone) {
-            setError('Phone number is missing. Please go back and request a new code.');
+            setError(t('auth.otp.phone_missing'));
             return;
         }
 
@@ -90,20 +93,13 @@ export default function OtpScreen() {
             {
                 onSuccess: (result) => {
                     setVerified(true);
-                    setTimeout(() => {
+                    setTimeout(async () => {
+                        const needsAgreement = await stillNeedsAgreement(result.agreementRequired);
                         if (result.isNewUser || result.needsSetup) {
                             // Brand new account → profile setup
                             router.replace('/(auth)/setup');
-                        } else if (result.agreementRequired) {
-                            // Terms changed after OTP — re-accept, then go home
-                            router.replace({
-                                pathname: '/(auth)/agreement',
-                                params: { reaccept: '1', next: 'tabs' },
-                            });
                         } else {
-                            // Returning user — go straight home.
-                            // PIN can be set up from Profile → Security if needed.
-                            router.replace('/(tabs)');
+                            enterApp(needsAgreement);
                         }
                     }, 500);
                 },
@@ -115,7 +111,7 @@ export default function OtpScreen() {
                 },
             },
         );
-    }, [phone, shake, verifying, verifyOtp]);
+    }, [phone, shake, t, verifying, verifyOtp]);
 
     const handleDigit = (index: number, value: string) => {
         const stripped = value.replace(/\D/g, '');
@@ -181,7 +177,7 @@ export default function OtpScreen() {
     return (
         <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
             <Pressable style={styles.back} onPress={() => router.back()} disabled={verifying}>
-                <Text style={styles.backText}>← Back</Text>
+                <Text style={styles.backText}>{ARROWS.back} {t('common.back')}</Text>
             </Pressable>
 
             <View style={styles.content}>
@@ -195,7 +191,7 @@ export default function OtpScreen() {
                     </Text>
                 </Pressable>
 
-                <Animated.View style={[styles.boxes, { transform: [{ translateX: shakeAnim }] }]}>
+                <Animated.View style={[styles.boxes, LTR, { transform: [{ translateX: shakeAnim }] }]}>
                     {digits.map((d, i) => (
                         <TextInput
                             key={i}

@@ -11,6 +11,7 @@ import { ActivityIndicator, View } from 'react-native';
 import { router } from 'expo-router';
 
 import { initI18n } from '../src/lib/i18n';
+import { applyDirection } from '../src/lib/rtl';
 import { queryClient } from '../src/lib/queryClient';
 import { readString } from '../src/lib/storage';
 import { MMKVKeys } from '../src/constants/mmkvKeys';
@@ -47,7 +48,10 @@ function RootLayout() {
     useEffect(() => {
         const savedLanguage = readString(MMKVKeys.PREFERRED_LANGUAGE);
         initI18n(savedLanguage ?? undefined);
-        setI18nReady(true);
+        // While the app restarts, keep the splash; go on if that never happens.
+        const restarting = applyDirection(savedLanguage);
+        const timer = setTimeout(() => setI18nReady(true), restarting ? 3_000 : 0);
+        return () => clearTimeout(timer);
     }, []);
 
     // Hide the OS splash screen once i18n is ready AND auth check has completed.

@@ -27,6 +27,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Colors, Spacing, BorderRadius } from '../../src/constants';
 import { useAuthStore } from '../../src/features/auth/store/authStore';
 import { errorMessage } from '../../src/features/passenger-booking/utils/errors';
+import { ARROWS, LTR } from '../../src/lib/rtl';
 import { usePinVerify } from '../../src/features/auth/hooks/usePinVerify';
 import { useOtpSend } from '../../src/features/auth/hooks/useOtpSend';
 import { PIN_LOGIN_ENABLED, isShortLoginId } from '../../src/features/auth/config';
@@ -63,7 +64,7 @@ function displayPhone(raw: string): string {
 
 function PinDots({ filled, hasError }: { filled: number; hasError: boolean }) {
     return (
-        <View style={dotStyles.row}>
+        <View style={[dotStyles.row, LTR]}>
             {Array.from({ length: PIN_LENGTH }).map((_, i) => (
                 <View
                     key={i}
@@ -94,11 +95,12 @@ function NumPad({ onPress, onDelete, disabled }: {
     onDelete: () => void;
     disabled: boolean;
 }) {
+    const { t } = useTranslation();
     // Explicit rows guarantee 3 columns on every screen size without
     // relying on flexWrap floating-point rounding.
     const rows: string[][] = [['1','2','3'],['4','5','6'],['7','8','9'],['','0','⌫']];
     return (
-        <View style={padStyles.grid}>
+        <View style={[padStyles.grid, LTR]}>
             {rows.map((row, ri) => (
                 <View key={ri} style={padStyles.row}>
                     {row.map((k, ki) => {
@@ -113,7 +115,7 @@ function NumPad({ onPress, onDelete, disabled }: {
                                     disabled && padStyles.keyDisabled,
                                 ]}
                                 onPress={() => !disabled && (isDel ? onDelete() : onPress(k))}
-                                accessibilityLabel={isDel ? 'Delete' : k}
+                                accessibilityLabel={isDel ? t('common.delete') : k}
                             >
                                 <Text style={[padStyles.keyText, isDel && padStyles.deleteText]}>{k}</Text>
                             </Pressable>
@@ -306,7 +308,7 @@ export default function PhoneLoginScreen() {
                     <Text style={styles.subtitle}>{t('auth.phone_login.phone_subtitle')}</Text>
 
                     {/* Phone input */}
-                    <View style={styles.inputRow}>
+                    <View style={[styles.inputRow, LTR]}>
                         <View style={styles.flagBox}>
                             <Text style={styles.flag}>🇪🇹</Text>
                             <Text style={styles.flagCode}>+251</Text>
@@ -360,7 +362,7 @@ export default function PhoneLoginScreen() {
                 onPress={() => { setStep('phone'); setPin(''); setErrorMsg(''); }}
                 disabled={pinPending}
             >
-                <Text style={styles.backText}>← Back</Text>
+                <Text style={styles.backText}>{ARROWS.back} {t('common.back')}</Text>
             </Pressable>
 
             <View style={styles.content}>
@@ -387,7 +389,7 @@ export default function PhoneLoginScreen() {
                 ) : null}
                 {attempts > 0 && attempts < 5 ? (
                     <Text style={styles.errorText}>
-                        {5 - attempts} attempt{5 - attempts !== 1 ? 's' : ''} remaining
+                        {t('auth.phone_login.attempts_left', { n: 5 - attempts })}
                     </Text>
                 ) : null}
 

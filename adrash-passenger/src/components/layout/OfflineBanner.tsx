@@ -10,10 +10,12 @@
 
 import React, { useEffect, useState } from 'react';
 import { Animated, StyleSheet, Text, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import NetInfo, { NetInfoState } from '@react-native-community/netinfo';
 import { Colors, Spacing } from '../../constants';
 
 export function OfflineBanner() {
+    const { t } = useTranslation();
     const [isOffline, setIsOffline] = useState(false);
     const slideAnim = React.useRef(new Animated.Value(-60)).current;
 
@@ -39,11 +41,11 @@ export function OfflineBanner() {
             style={[styles.banner, { transform: [{ translateY: slideAnim }] }]}
             pointerEvents={isOffline ? 'auto' : 'none'}
             accessibilityLiveRegion="polite"
-            accessibilityLabel="No internet connection"
+            accessibilityLabel={t('common.network_error')}
         >
             <View style={styles.inner}>
                 <Text style={styles.icon}>📵</Text>
-                <Text style={styles.text}>No internet connection</Text>
+                <Text style={styles.text}>{t('common.network_error')}</Text>
             </View>
         </Animated.View>
     );

@@ -4,7 +4,6 @@
 
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { router } from 'expo-router';
 import {
     ActivityIndicator,
     Pressable,
@@ -16,6 +15,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Colors, Spacing, BorderRadius } from '../../src/constants';
 import { useAuthStore } from '../../src/features/auth/store/authStore';
+import { enterApp, stillNeedsAgreement } from '../../src/features/agreements/afterSignIn';
 import { apiClient } from '../../src/api/client';
 import { ENDPOINTS } from '../../src/api/endpoints';
 import { storeTokens } from '../../src/features/auth/utils/token';
@@ -53,7 +53,7 @@ export default function SetupScreen() {
             );
 
             if (!res.data.success || !res.data.data) {
-                throw new Error(res.data.errors?.[0] ?? 'Setup failed');
+                throw new Error(res.data.errors?.[0] ?? t('errors.generic'));
             }
 
             const { user, tokens, agreementRequired } = res.data.data;
@@ -70,14 +70,7 @@ export default function SetupScreen() {
             });
             setAuthenticated(true);
 
-            if (agreementRequired) {
-                router.replace({
-                    pathname: '/(auth)/agreement',
-                    params: { reaccept: '1', next: 'tabs' },
-                });
-            } else {
-                router.replace('/(tabs)');
-            }
+            enterApp(await stillNeedsAgreement(agreementRequired));
         } catch (e: unknown) {
             setError(errorMessage(e));
         } finally {

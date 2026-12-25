@@ -11,6 +11,7 @@ export const MMKVKeys = {
 
     // Per-key entries written directly (not via zustand/persist)
     PREFERRED_LANGUAGE: 'preferred_language',
+    DIRECTION_RESTART: 'direction_restart',
     AGREEMENT_ACCEPTED: 'agreement_accepted',
     AGREEMENT_VERSION: 'agreement_version',
 

@@ -30,6 +30,9 @@ export function toAppError(error: unknown): AppError {
 
         const body = (res.data && typeof res.data === 'object' ? res.data : {}) as ErrorBody;
         const code = text(body.code) ?? 'API_ERROR';
+        if (code === 'Auth.AgreementUpdateRequired') {
+            return new AppError(i18n.t('auth.agreement.update_banner'), code, res.status);
+        }
         // Server faults can carry technical text that means nothing to a passenger.
         if (res.status >= 500) return new AppError(i18n.t('errors.server'), code, res.status);
 

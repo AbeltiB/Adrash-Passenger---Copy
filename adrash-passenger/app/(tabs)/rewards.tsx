@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Colors, Spacing, BorderRadius, Shadow } from '../../src/constants';
+import { formatShortDate, safeFormat } from '../../src/utils/date';
 import { useRewardsBalance } from '../../src/features/profile/hooks/useRewardsBalance';
 import { useReferral } from '../../src/features/profile/hooks/useReferral';
 import { useRewardsHistory } from '../../src/features/profile/hooks/useRewardsHistory';
@@ -23,14 +24,10 @@ function txIcon(type: RewardsTransactionType): string {
     }
 }
 
-function formatDate(iso: string): string {
-    return new Date(iso).toLocaleDateString('en-ET', { day: 'numeric', month: 'short' });
-}
-
 // ─── Screen ───────────────────────────────────────────────────────────────────
 
 export default function RewardsTab() {
-    const { t } = useTranslation();
+    const { t, i18n } = useTranslation();
     const balance  = useRewardsBalance();
     const referral = useReferral();
     const history  = useRewardsHistory();
@@ -41,7 +38,7 @@ export default function RewardsTab() {
     async function shareReferral() {
         if (!referral.data?.shareLink) return;
         await Share.share({
-            message: `Join me on Adrash — Ethiopia's intercity bus booking app! Use my referral code ${referral.data.code ?? ''} and earn bonus points. ${referral.data.shareLink}`,
+            message: t('profile.referral_share', { code: referral.data.code ?? '', link: referral.data.shareLink }),
         });
     }
 
@@ -72,10 +69,9 @@ export default function RewardsTab() {
                         <>
                             <Text style={styles.balanceLabel}>{t('rewards.balance')}</Text>
                             <View style={styles.balanceRow}>
-                                <Text style={styles.balanceValue}>
-                                    {(balance.data?.pointsBalance ?? 0).toLocaleString()}
+                                <Text style={styles.balanceValue} numberOfLines={1} adjustsFontSizeToFit>
+                                    {t('common.reward_points', { n: (balance.data?.pointsBalance ?? 0).toLocaleString() })}
                                 </Text>
-                                <Text style={styles.balanceUnit}> pts</Text>
                             </View>
                             <Text style={styles.balanceEquiv}>
                                 ≈ ETB {(balance.data?.etbEquivalent ?? 0).toFixed(2)}
@@ -131,8 +127,9 @@ export default function RewardsTab() {
                     ) : (
                         <>
                             <Text style={styles.refSub}>
-                                {referral.data?.timesUsed ?? 0} friends referred ·{' '}
-                                {referral.data?.totalPointsEarned ?? 0} pts earned from referrals
+                                {t('profile.referral_stats', {
+                                    friends: referral.data?.timesUsed ?? 0, points: referral.data?.totalPointsEarned ?? 0,
+                                })}
                             </Text>
                             <View style={styles.refRow}>
                                 <View style={styles.refCodeBox}>
@@ -182,9 +179,9 @@ export default function RewardsTab() {
                                     </View>
                                     <View style={styles.txBody}>
                                         <Text style={styles.txLabel}>
-                                            {tx.description ?? tx.type}
+                                            {tx.description ?? t(`rewards.type.${tx.type}`, { defaultValue: tx.type })}
                                         </Text>
-                                        <Text style={styles.txDate}>{formatDate(tx.createdAt)}</Text>
+                                        <Text style={styles.txDate}>{safeFormat(tx.createdAt, (d) => formatShortDate(d, i18n.language))}</Text>
                                     </View>
                                     <Text style={[styles.txPoints, positive ? styles.txPos : styles.txNeg]}>
                                         {positive ? '+' : ''}{tx.points}
