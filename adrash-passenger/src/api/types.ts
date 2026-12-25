@@ -13,6 +13,7 @@ export type ApiMeta  = PaginationMeta;
 
 export interface PaginationMeta {
     page?: number;
+    currentPage?: number; // what the live API actually sends
     pageSize?: number;
     totalCount?: number;
     totalPages?: number;
@@ -63,7 +64,9 @@ export interface SetupProfileResponse {
 export interface TokenPair {
     accessToken: string;
     refreshToken: string;
-    expiresIn: number;
+    accessTokenExpiresAt?: string;
+    refreshTokenExpiresAt?: string;
+    expiresIn?: number;
 }
 
 // ─── RewardsBalanceDto (GET /rewards/balance) ──────────────────────────────

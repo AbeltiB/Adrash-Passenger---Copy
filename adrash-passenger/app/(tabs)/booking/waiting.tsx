@@ -10,7 +10,8 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { router, useLocalSearchParams, useNavigation } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams, useNavigation } from 'expo-router';
+import { useQueryClient } from '@tanstack/react-query';
 import {
     ActivityIndicator,
     Alert,
@@ -32,20 +33,31 @@ const MAX_TRIES        = 30; // 2 minutes
 // PaymentStatusDTO terminal failure states (from spec + server enum)
 const FAILED_STATUSES = new Set(['Failed', 'TimedOut', 'Expired']);
 
+type WaitingParams = {
+    transactionId:         string;
+    bookingId:             string;
+    attempt:               string; // new for every visit, even to the same transaction
+    providerInstructions?: string;
+    expiresAt?:            string;
+};
+
+// Tab screens stay mounted between bookings, so remount per payment attempt:
+// otherwise the "already navigated" guard, try counter, timeout and last status
+// of the previous payment would carry over into the next one.
 export default function WaitingScreen() {
+    const params = useLocalSearchParams<WaitingParams>();
+    return <WaitingContent key={params.attempt ?? params.transactionId} {...params} />;
+}
+
+function WaitingContent({
+    transactionId, bookingId, providerInstructions, expiresAt,
+}: Partial<WaitingParams>) {
     const { t } = useTranslation();
-    const {
-        transactionId,
-        providerInstructions,
-        expiresAt,
-    } = useLocalSearchParams<{
-        transactionId:        string;
-        providerInstructions: string;
-        expiresAt:            string;
-    }>();
+    const navigation = useNavigation();
+    const queryClient = useQueryClient();
 
     const verify          = useVerifyPayment();
-    const pending         = useBookingFlowStore((s) => s.pendingBooking);
+    const pending         = useBookingFlowStore((s) => (s.pendingBooking?.id === bookingId ? s.pendingBooking : null));
     const setPending      = useBookingFlowStore((s) => s.setPendingBooking);
 
     const triesRef    = useRef(0);
@@ -75,12 +87,17 @@ export default function WaitingScreen() {
     // booking still isn't Confirmed, we stay here and let polling/manual
     // "Check now" retry, instead of showing a receipt for an unpaid booking.
     const goToConfirmation = useCallback(async () => {
-        if (navigatingRef.current || checkingRef.current || !pending?.id) return;
+        if (navigatingRef.current || checkingRef.current || !bookingId) return;
 
         checkingRef.current = true;
         try {
-            const confirmed = await bookingRepository.detail(pending.id);
+            const confirmed = await bookingRepository.detail(bookingId);
             if (confirmed.status !== 'Confirmed') return;
+            void queryClient.invalidateQueries({ queryKey: ['bookings'] });
+            void queryClient.invalidateQueries({ queryKey: ['booking', bookingId] });
+            // The user moved on meanwhile (maybe to another booking): My Trips
+            // shows the ticket, don't pull them away.
+            if (!navigation.isFocused()) return;
 
             navigatingRef.current = true;
             if (intervalRef.current) { clearInterval(intervalRef.current); intervalRef.current = null; }
@@ -91,16 +108,26 @@ export default function WaitingScreen() {
         } finally {
             checkingRef.current = false;
         }
-    }, [pending?.id, setPending]);
+    }, [bookingId, setPending, queryClient, navigation]);
 
     // ── Polling ───────────────────────────────────────────────────────────────
-    useEffect(() => {
-        if (!transactionId) return;
+    // Runs only while this screen is shown (switching to the wallet app doesn't
+    // count as leaving it).
+    useFocusEffect(useCallback(() => {
+        if (!transactionId || navigatingRef.current) return;
+        const txnId = transactionId;
+        triesRef.current = 0;
+
+        function stopPolling() {
+            if (intervalRef.current) clearInterval(intervalRef.current);
+            intervalRef.current = null;
+        }
 
         function doVerify() {
-            verify.mutate(transactionId, {
+            verify.mutate(txnId, {
                 onSuccess: (txn) => {
                     if (txn.status === 'Success') void goToConfirmation();
+                    else if (FAILED_STATUSES.has(txn.status)) stopPolling();
                 },
             });
         }
@@ -111,12 +138,11 @@ export default function WaitingScreen() {
         intervalRef.current = setInterval(() => {
             triesRef.current += 1;
             if (triesRef.current >= MAX_TRIES) {
-                clearInterval(intervalRef.current!);
-                intervalRef.current = null;
+                stopPolling();
                 // One last authoritative check before declaring a timeout —
                 // avoids telling the user "timed out" if the payment actually
                 // landed right as the poll window closed.
-                verify.mutate(transactionId, {
+                verify.mutate(txnId, {
                     onSuccess: (txn) => {
                         if (txn.status === 'Success') void goToConfirmation();
                         else setTimedOut(true);
@@ -128,9 +154,9 @@ export default function WaitingScreen() {
             doVerify();
         }, POLL_INTERVAL_MS);
 
-        return () => { if (intervalRef.current) clearInterval(intervalRef.current); };
+        return stopPolling;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [transactionId]);
+    }, [transactionId, goToConfirmation]));
 
     // ── Deep-link listener (adrash://payment/callback) ────────────────────────
     useEffect(() => {
@@ -158,7 +184,6 @@ export default function WaitingScreen() {
     // user tapping "Pay" again from an earlier screen and starting a second
     // transaction for the same booking. Once failed/timed out there's nothing
     // left to protect, so back navigation is allowed through freely.
-    const navigation = useNavigation();
     useEffect(() => {
         if (isFailed) return;
 

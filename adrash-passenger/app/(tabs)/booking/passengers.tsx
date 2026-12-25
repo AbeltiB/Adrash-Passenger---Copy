@@ -163,7 +163,15 @@ function PassengerCard({
 
 // ─── Screen ───────────────────────────────────────────────────────────────────
 
+// Tab screens stay mounted between bookings, so remount the form whenever a new
+// booking starts or the number of seats changes.
 export default function PassengersScreen() {
+    const flowId    = useBookingFlowStore((s) => s.flowId);
+    const seatCount = useBookingFlowStore((s) => s.selectedSeats.length);
+    return <PassengersForm key={`${flowId}:${seatCount}`} />;
+}
+
+function PassengersForm() {
     const { t } = useTranslation();
     const { selectedSeats, passengerDetails, setPassengers } = useBookingFlowStore();
 

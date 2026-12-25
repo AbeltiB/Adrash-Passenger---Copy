@@ -250,7 +250,13 @@
         "bus_location": "Bus Location",
         "load_more": "Load more",
         "loading": "Loading trips…",
-        "could_not_load": "Could not load trips"
+        "could_not_load": "Could not load trips",
+        "complete_payment": "Complete payment",
+        "pay_within": "Pay within {{minutes}} min to keep your seats.",
+        "payment_pending": "Not paid yet. Your seats are held for a short time.",
+        "hold_expired": "The time to pay has ended.",
+        "no_longer_payable": "This booking can no longer be paid. Please book again.",
+        "cancel_unpaid_note": "This booking is not paid yet, so there is nothing to refund. If you have just approved a payment, wait for it to finish before cancelling."
     },
     "rewards": {
         "title": "Rewards",

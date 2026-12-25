@@ -19,7 +19,7 @@ import { Colors, Spacing, BorderRadius, Shadow } from '@/constants';
 import { useTrip, useTripLocation } from '@/features/passenger-booking/hooks/usePassengerBooking';
 import { useBookingFlowStore } from '@/features/passenger-booking/store/bookingFlowStore';
 import { useAuthStore } from '@/features/auth/store/authStore';
-import { startTracking, stopTracking } from '@/lib/signalr';
+import { createTrackingHub, joinTrip } from '@/lib/signalr';
 import { MAP_STYLE_URL, MAP_AVAILABLE } from '@/lib/maps';
 import { MapErrorBoundary } from '@/components/MapErrorBoundary';
 import type { TripLocationDTO } from '@/features/passenger-booking/dtos/bookingDtos';
@@ -35,17 +35,24 @@ interface LivePosition {
     speed: number;
     eta: number | null;
     nextStopName: string | null;
+    receivedAt: number;
 }
+
+// A live position this much older than the latest poll is out of date (the hub
+// went quiet); show the polled one instead of a frozen bus.
+const LIVE_STALE_MS = 15_000;
 
 // ─── ETA card ─────────────────────────────────────────────────────────────────
 
 function ETACard({
     eta,
+    hasPosition,
     nextStop,
     connectionState,
     onReconnect,
 }: {
     eta: number | null;
+    hasPosition: boolean;
     nextStop: string | null;
     connectionState: ConnectionState;
     onReconnect: () => void;
@@ -75,13 +82,15 @@ function ETACard({
                             <Text style={styles.etaValue}>{eta} minutes</Text>
                         </>
                     ) : (
-                        <Text style={styles.etaLabel}>Waiting for location update…</Text>
+                        <Text style={styles.etaLabel}>
+                            {hasPosition ? 'Showing the latest bus location' : 'Waiting for location update…'}
+                        </Text>
                     )}
                     {nextStop && (
                         <Text style={styles.nextStop}>Next stop: {nextStop}</Text>
                     )}
                 </View>
-                <View style={[styles.liveDot, connectionState === 'connected' && styles.liveDotActive]} />
+                <View style={[styles.liveDot, connectionState === 'connected' && hasPosition && styles.liveDotActive]} />
             </View>
         </View>
     );
@@ -152,43 +161,47 @@ export default function TrackingScreen() {
 
     // ── SignalR setup ──────────────────────────────────────────────────────────
     useEffect(() => {
+        if (!id) return;
         let mounted = true;
+        setLivePos(null); // never show another trip's bus
 
-        async function connect() {
-            try {
-                if (!mounted) return;
+        const hub = createTrackingHub();
 
-                const hub = await startTracking();
-
-                hub.onreconnecting(() => { if (mounted) setConnectionState('reconnecting'); });
-                hub.onreconnected(() =>  { if (mounted) setConnectionState('connected');    });
-                hub.onclose(() =>        { if (mounted) setConnectionState('disconnected'); });
-
-                hub.on('LocationUpdate', (data: {
-                    lat: number; lng: number; heading: number;
-                    speed?: number; eta?: number; nextStopName?: string;
-                }) => {
-                    if (!mounted) return;
-                    setLivePos({
-                        lat:          data.lat,
-                        lng:          data.lng,
-                        heading:      data.heading,
-                        speed:        data.speed ?? 0,
-                        eta:          data.eta ?? null,
-                        nextStopName: data.nextStopName ?? null,
-                    });
-                });
-
-                if (mounted) setConnectionState('connected');
-            } catch {
-                if (mounted) setConnectionState('disconnected');
-            }
+        // Connected but not subscribed gets no updates, so only report
+        // "connected" once the join succeeded.
+        async function join() {
+            await joinTrip(hub, id);
+            if (mounted) setConnectionState('connected');
+        }
+        function lost() {
+            if (mounted) setConnectionState('disconnected');
         }
 
-        void connect();
+        // Registered before start() so that no early update is missed.
+        hub.onreconnecting(() => { if (mounted) setConnectionState('reconnecting'); });
+        hub.onreconnected(() => { join().catch(lost); });
+        hub.onclose(lost);
+        hub.on('LocationUpdate', (data: {
+            lat: number; lng: number; heading: number;
+            speed?: number; eta?: number; nextStopName?: string;
+        } | null) => {
+            if (!mounted || !Number.isFinite(data?.lat) || !Number.isFinite(data?.lng)) return;
+            setLivePos({
+                lat:          data!.lat,
+                lng:          data!.lng,
+                heading:      data!.heading,
+                speed:        data!.speed ?? 0,
+                eta:          data!.eta ?? null,
+                nextStopName: data!.nextStopName ?? null,
+                receivedAt:   Date.now(),
+            });
+        });
+
+        hub.start().then(join).catch(lost);
+
         return () => {
             mounted = false;
-            void stopTracking();
+            hub.stop().catch(() => { /* already closed */ });
         };
     }, [id, reconnectAttempt]);
 
@@ -197,18 +210,23 @@ export default function TrackingScreen() {
         setReconnectAttempt((n) => n + 1);
     }
 
-    // ── Animate camera to bus position on each live update ────────────────────
+    // ── Merge live SignalR pos with polling fallback ───────────────────────────
+    const freshLive = livePos && locQuery.dataUpdatedAt - livePos.receivedAt < LIVE_STALE_MS
+        ? livePos
+        : null;
+    const position: TripLocationDTO | LivePosition | null = freshLive ?? locQuery.data ?? livePos;
+    const busLat = position?.lat;
+    const busLng = position?.lng;
+
+    // ── Animate camera to the bus whenever it moves (live or polled) ──────────
     useEffect(() => {
-        if (!livePos) return;
+        if (busLat === undefined || busLng === undefined) return;
         cameraRef.current?.flyTo({
-            center: [livePos.lng, livePos.lat],
+            center: [busLng, busLat],
             zoom: 14,
             duration: 800,
         });
-    }, [livePos]);
-
-    // ── Merge live SignalR pos with polling fallback ───────────────────────────
-    const position: TripLocationDTO | LivePosition | null = livePos ?? locQuery.data ?? null;
+    }, [busLat, busLng]);
 
     // ── SOS ───────────────────────────────────────────────────────────────────
     // There is no backend SOS/emergency endpoint yet — this must never claim to
@@ -357,7 +375,7 @@ export default function TrackingScreen() {
                         <Text style={styles.headerStatus}>{trip?.status ?? 'Loading…'}</Text>
                     </View>
                     <View style={styles.liveIndicator}>
-                        <View style={[styles.liveDotSmall, connectionState === 'connected' && styles.liveDotSmallActive]} />
+                        <View style={[styles.liveDotSmall, connectionState === 'connected' && position !== null && styles.liveDotSmallActive]} />
                         <Text style={styles.liveLabel}>LIVE</Text>
                     </View>
                 </View>
@@ -372,8 +390,9 @@ export default function TrackingScreen() {
                         </Pressable>
                     </View>
                     <ETACard
-                        eta={livePos?.eta ?? null}
-                        nextStop={livePos?.nextStopName ?? null}
+                        eta={freshLive?.eta ?? null}
+                        hasPosition={position !== null}
+                        nextStop={freshLive?.nextStopName ?? null}
                         connectionState={connectionState}
                         onReconnect={handleManualReconnect}
                     />

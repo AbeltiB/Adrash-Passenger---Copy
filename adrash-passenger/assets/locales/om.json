@@ -250,7 +250,13 @@
         "bus_location": "Iddoo Basii",
         "load_more": "Dabalataa Baasuu",
         "loading": "Imaltoonni fe'amaa jira…",
-        "could_not_load": "Imaltoonni fe'uun hin danda'amne"
+        "could_not_load": "Imaltoonni fe'uun hin danda'amne",
+        "complete_payment": "Kaffaltii xumuri",
+        "pay_within": "Teessoo kee tursiisuuf daqiiqaa {{minutes}} keessatti kafali.",
+        "payment_pending": "Ammallee hin kaffalamne. Teessoon kee yeroo gabaabaaf qabameera.",
+        "hold_expired": "Yeroon kaffaltii darbeera.",
+        "no_longer_payable": "Eeyyama kanaaf kana booda kaffaluun hin danda'amu. Maaloo irra deebi'ii qabadhu.",
+        "cancel_unpaid_note": "Eeyyamni kun ammallee hin kaffalamne, kanaaf maallaqni deebi'u hin jiru. Amma kaffaltii mirkaneessite yoo ta'e, osoo hin haqin dura hanga xumuramutti eegi."
     },
     "rewards": {
         "title": "Badhaasota",

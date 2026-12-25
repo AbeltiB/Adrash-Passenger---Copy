@@ -21,6 +21,7 @@ import {
     getRefreshToken,
     storeTokens,
 } from '../features/auth/utils/token';
+import { normalizeTokenPair } from '../features/auth/utils/tokenPair';
 import type { AuthTokens } from '../types';
 
 const RAW_API_BASE = process.env.EXPO_PUBLIC_API_BASE_URL ?? 'https://api.adrash.et';
@@ -38,55 +39,84 @@ function getAuthStore() {
     return require('../features/auth/store/authStore').useAuthStore;
 }
 
-// ── Token refresh queue ───────────────────────────────────────────────────────
-// Prevents multiple simultaneous 401s from triggering multiple refresh calls.
-type QueueEntry = {
-    resolve: (token: string) => void;
-    reject:  (err: unknown)  => void;
-};
-let refreshing = false;
-let queue: QueueEntry[] = [];
+// ── Token refresh ─────────────────────────────────────────────────────────────
 
-function flushQueue(err: unknown, token: string | null) {
-    queue.forEach(({ resolve, reject }) =>
-        err ? reject(err) : resolve(token!),
-    );
-    queue = [];
+/**
+ * The server definitively refused the refresh token (or there is none), so the
+ * user has to sign in again. Every other refresh failure (offline, timeout,
+ * 5xx) is temporary and must NOT end the session.
+ */
+export class SessionExpiredError extends Error {
+    constructor() {
+        super('Session expired');
+        this.name = 'SessionExpiredError';
+    }
 }
 
-// ── Shared refresh call ───────────────────────────────────────────────────────
-// Single implementation of POST /auth/refresh so the 401 interceptor below,
-// useRefreshToken.ts, and the splash screen's silent-session-resume all rotate
-// tokens the same way instead of duplicating the axios call three times.
-export async function refreshAccessToken(): Promise<AuthTokens> {
+function isRefreshRejected(err: unknown): boolean {
+    if (!axios.isAxiosError(err)) return false;
+    const status = err.response?.status;
+    if (status === 400 || status === 401) return true;
+    // A bare 403 can come from a firewall or captive portal; only trust one
+    // that carries the API's own error code.
+    const code = (err.response?.data as { code?: unknown } | undefined)?.code;
+    return status === 403 && typeof code === 'string';
+}
+
+async function requestNewTokens(): Promise<AuthTokens> {
     const rt = await getRefreshToken();
-    if (!rt) throw new Error('no-refresh-token');
+    if (!rt) throw new SessionExpiredError();
 
-    const { data } = await axios.post<{
-        access_token: string;
-        expires_in: number;
-        refresh_token?: string;
-    }>(
-        `${API_V1_BASE}${ENDPOINTS.AUTH.REFRESH}`,
-        { refresh_token: rt },
-        {
-            headers: {
-                'Content-Type': 'application/json',
-                Accept:         'application/json',
+    let body: unknown;
+    try {
+        const res = await axios.post<unknown>(
+            `${API_V1_BASE}${ENDPOINTS.AUTH.REFRESH}`,
+            { refreshToken: rt },
+            {
+                timeout: 30_000,
+                headers: {
+                    'Content-Type': 'application/json',
+                    Accept:         'application/json',
+                },
             },
-        },
-    );
+        );
+        body = res.data;
+    } catch (err) {
+        // Only the token we actually sent was refused. If the user signed in
+        // again meanwhile, the newer session is still good.
+        if (isRefreshRejected(err) && (await getRefreshToken()) === rt) {
+            throw new SessionExpiredError();
+        }
+        throw err;
+    }
 
-    const tokens: AuthTokens = {
-        accessToken: data.access_token,
-        expiresIn:   data.expires_in,
-        ...(data.refresh_token !== undefined
-            ? { refreshToken: data.refresh_token }
-            : {}),
-    };
+    const tokens = normalizeTokenPair((body as { data?: unknown } | null)?.data ?? body);
+    if (!tokens) throw new Error('Unexpected token refresh response');
+
+    // Signed out (or in as someone else) while this was in flight: storing the
+    // result now would bring the old session back.
+    if ((await getRefreshToken()) !== rt) throw new Error('Session changed during refresh');
 
     await storeTokens(tokens);
     return tokens;
+}
+
+// Refresh tokens rotate, so two parallel refreshes would make the second one
+// fail and sign the user out. Everyone (splash, 401 interceptor, SignalR)
+// shares a single in-flight call.
+let refreshInFlight: Promise<AuthTokens> | null = null;
+
+export function refreshAccessToken(): Promise<AuthTokens> {
+    refreshInFlight ??= requestNewTokens().finally(() => { refreshInFlight = null; });
+    return refreshInFlight;
+}
+
+async function endSession(): Promise<void> {
+    await clearTokens();
+    const auth = getAuthStore().getState();
+    if (!auth.isAuthenticated) return; // another failed request already did this
+    auth.logout();
+    router.replace('/(auth)/phone');
 }
 
 // ── Agreement redirect guard ──────────────────────────────────────────────────
@@ -162,35 +192,27 @@ apiClient.interceptors.response.use(
             return Promise.reject(err);
         }
 
-        // Queue subsequent 401s while a refresh is in flight
-        if (refreshing) {
-            return new Promise<string>((resolve, reject) => {
-                queue.push({ resolve, reject });
-            }).then((token) => {
-                original.headers.Authorization = `Bearer ${token}`;
-                return apiClient(original);
-            });
+        // A 401 on a request sent without a session (e.g. a wrong OTP code) is
+        // that request's own answer, not an expired session.
+        if (!original.headers?.Authorization && !getAuthStore().getState().isAuthenticated) {
+            return Promise.reject(err);
         }
 
         original._retry = true;
-        refreshing = true;
 
+        let tokens: AuthTokens;
         try {
-            const tokens = await refreshAccessToken();
-
-            flushQueue(null, tokens.accessToken);
-            original.headers.Authorization = `Bearer ${tokens.accessToken}`;
-            return apiClient(original);
-
+            tokens = await refreshAccessToken();
         } catch (refreshErr) {
-            flushQueue(refreshErr, null);
-            await clearTokens();
-            getAuthStore().getState().logout();
-            router.replace('/(auth)/phone');
+            if (refreshErr instanceof SessionExpiredError) {
+                await endSession();
+                return Promise.reject(err);
+            }
+            // Offline / server trouble: stay signed in, let the screen offer retry.
             return Promise.reject(refreshErr);
-
-        } finally {
-            refreshing = false;
         }
+
+        original.headers.Authorization = `Bearer ${tokens.accessToken}`;
+        return apiClient(original);
     },
 );

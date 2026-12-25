@@ -3,6 +3,7 @@
 // APIs: GET /bookings/{id}/cancellation-info, POST /bookings/{id}/cancel
 
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { router, useLocalSearchParams, Redirect } from 'expo-router';
 import {
     ActivityIndicator,
@@ -22,6 +23,7 @@ import {
 } from '../../../src/features/passenger-booking/hooks/usePassengerBooking';
 
 export default function CancelBookingScreen() {
+    const { t } = useTranslation();
     const { id } = useLocalSearchParams<{ id: string }>();
     const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
     const [agreed, setAgreed] = useState(false);
@@ -34,8 +36,10 @@ export default function CancelBookingScreen() {
     const info = cancelInfo.data;
     const bk   = booking.data;
 
-    const isLoading = booking.isLoading || cancelInfo.isLoading;
-    const isError   = booking.isError || cancelInfo.isError;
+    // Unpaid booking: no refund involved, so refund info isn't needed to cancel.
+    const isUnpaid  = bk?.status === 'Pending';
+    const isLoading = booking.isLoading || (!isUnpaid && cancelInfo.isLoading);
+    const isError   = booking.isError || (!isUnpaid && cancelInfo.isError);
 
     async function confirmCancel() {
         if (!id || !agreed) return;
@@ -60,7 +64,9 @@ export default function CancelBookingScreen() {
                     <Text style={styles.successIcon}>✅</Text>
                     <Text style={styles.successTitle}>Booking cancelled</Text>
                     <Text style={styles.successSub}>
-                        {info?.refundAmountEtb && info.refundAmountEtb > 0
+                        {isUnpaid
+                            ? t('trips.cancel_success')
+                            : info?.refundAmountEtb && info.refundAmountEtb > 0
                             ? `A refund of ETB ${info.refundAmountEtb.toFixed(2)} has been initiated. It will appear within 3–5 business days.`
                             : 'Your booking has been cancelled. No refund applies based on the cancellation policy.'}
                     </Text>
@@ -110,7 +116,7 @@ export default function CancelBookingScreen() {
     const seats    = bk?.seatNumbers.join(', ') ?? '—';
     const totalPaid = bk?.totalFare ?? 0;
 
-    const canCancel = info?.canCancel !== false;
+    const canCancel = isUnpaid || info?.canCancel !== false;
 
     return (
         <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
@@ -149,6 +155,8 @@ export default function CancelBookingScreen() {
                                 This booking can no longer be cancelled. The departure is too close or it has already departed.
                             </Text>
                         </View>
+                    ) : isUnpaid ? (
+                        <Text style={styles.policyText}>{t('trips.cancel_unpaid_note')}</Text>
                     ) : (
                         <>
                             <View style={styles.refundRow}>
@@ -212,7 +220,9 @@ export default function CancelBookingScreen() {
                             {agreed && <Text style={styles.checkmark}>✓</Text>}
                         </View>
                         <Text style={styles.checkLabel}>
-                            I understand the refund policy and confirm I want to cancel this booking.
+                            {isUnpaid
+                                ? t('trips.cancel_confirm')
+                                : 'I understand the refund policy and confirm I want to cancel this booking.'}
                         </Text>
                     </Pressable>
                 )}

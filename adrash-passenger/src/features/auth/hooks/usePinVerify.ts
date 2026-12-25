@@ -10,6 +10,7 @@ import {
   storeDeviceToken,
   storeTokens,
 } from '../utils/token';
+import { normalizeTokenPair } from '../utils/tokenPair';
 
 interface PinVerifyPayload {
   phone: string;
@@ -25,14 +26,8 @@ interface PinVerifyResult {
   agreementVersion?: string | null;
 }
 
-type RawTokenPair = AuthTokens | {
-  access_token: string;
-  refresh_token?: string;
-  expires_in: number;
-};
-
 type RawPinVerifyResult = Omit<PinVerifyResult, 'tokens'> & {
-  tokens: RawTokenPair;
+  tokens: unknown;
 };
 
 type MaybeWrapped = RawPinVerifyResult | ApiResponse<RawPinVerifyResult>;
@@ -43,17 +38,6 @@ function isWrapped(value: MaybeWrapped): value is ApiResponse<RawPinVerifyResult
 
 function unwrap(value: MaybeWrapped): RawPinVerifyResult {
   return isWrapped(value) ? value.data : value;
-}
-
-function normalizeTokens(tokens: RawTokenPair): AuthTokens {
-  if ('access_token' in tokens) {
-    return {
-      accessToken: tokens.access_token,
-      expiresIn: tokens.expires_in,
-      ...(tokens.refresh_token ? { refreshToken: tokens.refresh_token } : {}),
-    };
-  }
-  return tokens;
 }
 
 function userDtoToAuthUser(user: UserDto, phoneFallback: string) {
@@ -75,10 +59,9 @@ export function usePinVerify() {
     mutationFn: async (payload) => {
       const res = await apiClient.post<MaybeWrapped>(ENDPOINTS.AUTH.VERIFY_PIN, payload);
       const data = unwrap(res.data);
-      return {
-        ...data,
-        tokens: normalizeTokens(data.tokens),
-      };
+      const tokens = normalizeTokenPair(data.tokens);
+      if (!tokens) throw new Error('Sign-in response had no session');
+      return { ...data, tokens };
     },
     onSuccess: async (result, payload) => {
       await storeTokens(result.tokens);

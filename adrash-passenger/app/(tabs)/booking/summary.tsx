@@ -2,7 +2,7 @@
 // Final booking review: route details, fare breakdown, optional rewards redemption.
 // Creates the booking on the server and advances to payment.
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { router } from 'expo-router';
 import {
@@ -20,7 +20,7 @@ import { useBookingFlowStore } from '@/features/passenger-booking/store/bookingF
 import { bookingService, normalizePhone } from '@/features/passenger-booking/services/bookingService';
 import { toAppError } from '@/features/passenger-booking/utils/errors';
 import { assignSequentialSeats, NotEnoughSeatsError } from '@/features/passenger-booking/services/seatAssignment';
-import { uuidv4 } from '@/lib/id';
+import { AttemptKey } from '@/lib/attemptKey';
 import type { BookingDTO, CreateBookingDTO } from '@/features/passenger-booking/dtos/bookingDtos';
 import { useRewardsBalance } from '../../../src/features/profile/hooks/useRewardsBalance';
 import { formatDateTimeForLang, formatTimeForLang, formatDuration } from '@/utils/date';
@@ -105,7 +105,14 @@ function safeFormatDuration(minutes?: number | null): string {
     try { return formatDuration(minutes); } catch { return ''; }
 }
 
+// Tab screens stay mounted between bookings, so remount per booking: otherwise
+// the rewards switch, error text and created booking leak into the next one.
 export default function SummaryScreen() {
+    const flowId = useBookingFlowStore((s) => s.flowId);
+    return <SummaryContent key={flowId} />;
+}
+
+function SummaryContent() {
     const { t, i18n } = useTranslation();
     const f = useBookingFlowStore();
     const createBooking = useCreateBooking();
@@ -114,11 +121,10 @@ export default function SummaryScreen() {
     const [error, setError] = useState('');
     const [useRewards, setUseRewards] = useState(false);
 
-    // Stable for the life of this screen so a double-tap (or a network-level
-    // retry of the exact same request) reuses the same key instead of risking
-    // a duplicate booking. Only regenerated below if the request body itself
-    // changes (the seat-conflict retry — see createBookingWithSeatRetry).
-    const [idempotencyKey, setIdempotencyKey] = useState(() => uuidv4());
+    const attemptKey = useRef(new AttemptKey());
+    // Body of the booking already created from this screen, so coming back and
+    // confirming again continues to payment instead of booking twice.
+    const createdFrom = useRef<string | null>(null);
 
     const maxEtbDiscount = balance?.etbEquivalent ?? 0;
     const pointsToRedeem = useRewards && maxEtbDiscount > 0
@@ -151,13 +157,11 @@ export default function SummaryScreen() {
     // with a seat-conflict error. Re-fetch availability and retry once with the
     // next free seats before bothering the user — see seatAssignment.ts.
     //
-    // The retry sends different seatNumbers, so it must NOT reuse the first
-    // attempt's idempotency key (that key means "this exact request, if
-    // repeated, already ran" — reusing it here would risk the server treating
-    // the retry as a duplicate of the failed original instead of a new one).
+    // The retry is a new attempt, so it gets its own idempotency key (see
+    // AttemptKey).
     async function createBookingWithSeatRetry(body: CreateBookingDTO): Promise<BookingDTO> {
         try {
-            return await createBooking.mutateAsync({ body, idempotencyKey });
+            return await submitBooking(body);
         } catch (e) {
             const appErr = toAppError(e);
             const tripId = f.selectedTrip?.id;
@@ -165,12 +169,22 @@ export default function SummaryScreen() {
 
             const freshSeats = await assignSequentialSeats(tripId, body.seatNumbers.length);
             f.setSeats(freshSeats);
-            const freshKey = uuidv4();
-            setIdempotencyKey(freshKey);
-            return await createBooking.mutateAsync({
-                body: { ...body, seatNumbers: freshSeats },
-                idempotencyKey: freshKey,
+            return await submitBooking({ ...body, seatNumbers: freshSeats });
+        }
+    }
+
+    async function submitBooking(body: CreateBookingDTO): Promise<BookingDTO> {
+        try {
+            const booking = await createBooking.mutateAsync({
+                body,
+                idempotencyKey: attemptKey.current.keyFor(body),
             });
+            attemptKey.current.settle();
+            createdFrom.current = JSON.stringify(body);
+            return booking;
+        } catch (e) {
+            attemptKey.current.settleOnError(e);
+            throw e;
         }
     }
 
@@ -197,6 +211,11 @@ export default function SummaryScreen() {
 
         const validationError = bookingService.validateBooking(body, f.selectedPickup, f.selectedDropoff, routeBundle.data?.stops ?? []);
         if (validationError) { setError(validationError); return; }
+
+        if (f.pendingBooking?.status === 'Pending' && createdFrom.current === JSON.stringify(body)) {
+            router.push('/(tabs)/booking/payment');
+            return;
+        }
 
         try {
             const booking = await createBookingWithSeatRetry(body);

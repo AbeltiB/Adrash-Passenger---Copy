@@ -9,7 +9,7 @@
 //   503 Payment.ProviderDisabled   → kill switch message
 //   503 Payment.ProviderUnavailable / 400 Payment.ProviderError → provider message
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { router } from 'expo-router';
 import axios from 'axios';
@@ -28,12 +28,14 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Colors, Spacing, BorderRadius, Shadow } from '@/constants';
 import { useInitiatePayment } from '@/features/passenger-booking/hooks/usePassengerBooking';
 import { useBookingFlowStore } from '@/features/passenger-booking/store/bookingFlowStore';
+import { useAuthStore } from '@/features/auth/store/authStore';
+import { AttemptKey } from '@/lib/attemptKey';
 import { uuidv4 } from '@/lib/id';
 import {
     SANTIMPAY_PARTNERS,
     type PartnerInfo,
 } from '@/features/passenger-booking/services/paymentService';
-import type { SantimPayPartner } from '@/features/passenger-booking/dtos/bookingDtos';
+import type { InitiatePaymentDTO, SantimPayPartner } from '@/features/passenger-booking/dtos/bookingDtos';
 
 // ─── Phone helpers ────────────────────────────────────────────────────────────
 // SantimPay requires E.164 (+2519XXXXXXXX). The server forwards accountRef verbatim,
@@ -62,55 +64,78 @@ function parsePaymentError(err: unknown): { code: string; existingTxnId?: string
     const data = err.response?.data as Record<string, unknown> | undefined;
     // The server wraps errors: { success: false, code?, data?: { existingTransactionId? } }
     const code  = String(data?.code ?? (data?.errors as unknown[] | undefined)?.[0] ?? 'unknown');
-    const meta  = (data?.data ?? data?.meta ?? {}) as Record<string, unknown>;
+    // ProblemDetails puts extra fields at the top level.
+    const meta  = (data?.data ?? data?.meta ?? data ?? {}) as Record<string, unknown>;
     const existingTxnId = String(meta?.existingTransactionId ?? '').trim() || undefined;
     return existingTxnId !== undefined ? { code, existingTxnId } : { code };
 }
 
 // ─── Screen ───────────────────────────────────────────────────────────────────
 
+// Tab screens stay mounted between bookings, so remount per booking: a second
+// booking must never reuse the first one's idempotency key, method or error.
 export default function PaymentScreen() {
+    const bookingId = useBookingFlowStore((s) => s.pendingBooking?.id ?? 'none');
+    return <PaymentContent key={bookingId} />;
+}
+
+function PaymentContent() {
     const { t } = useTranslation();
     const flow     = useBookingFlowStore();
     const initiate = useInitiatePayment();
 
-    // One idempotency key per screen mount: prevents charging twice on double-tap.
-    // If the user navigates away and back they get a new key (which is correct).
-    const [idempotencyKey] = useState(() => uuidv4());
+    const accountPhone = useAuthStore((s) => s.user?.phoneNumber);
+
+    // Double-tap and lost-connection retries reuse a key; a new try after the
+    // server answered (e.g. "declined") gets a new one.
+    const attemptKey = useRef(new AttemptKey());
+    // Last payment started here, to return to it if the server says one is
+    // already in progress without telling us which.
+    const lastTxnId  = useRef<string | null>(null);
 
     const [selectedPartner, setSelectedPartner] = useState<SantimPayPartner | null>(null);
     // Pre-fill with passenger phone, normalized to E.164 so SantimPay accepts it.
+    // A booking resumed from My Trips has no passenger form data (the server only
+    // returns masked phones), so use the account's own number there.
     const [accountRef, setAccountRef] = useState(() => {
-        const raw = flow.passengerDetails[0]?.phone ?? '';
+        const raw = flow.passengerDetails[0]?.phone ?? accountPhone ?? '';
         const normalized = toE164(raw);
         return isValidAccountRef(normalized) ? normalized : raw;
     });
     const [error, setError] = useState('');
 
     const selectedInfo   = SANTIMPAY_PARTNERS.find((p) => p.partner === selectedPartner);
-    const totalEtb       = flow.pendingBooking?.totalFare ?? 0;
+    const booking        = flow.pendingBooking;
+    const totalEtb       = booking?.totalFare ?? 0;
+    const seatCount      = booking?.seatNumbers.length || flow.selectedSeats.length;
+    const origin         = booking?.trip?.route?.originCity      || flow.origin;
+    const destination    = booking?.trip?.route?.destinationCity || flow.destination;
 
     // Enforced here, not just at pre-fill time: a local-format or malformed
     // number passes the server's bare length check but is rejected downstream
     // by SantimPay with a 422 that auto-cancels the booking (see file header).
     const accountRefValid = isValidAccountRef(accountRef);
     const showAccountRefError = accountRef.trim().length > 0 && !accountRefValid;
-    const canPay = Boolean(selectedPartner) && accountRefValid && !initiate.isPending;
+    const canPay = Boolean(booking) && Boolean(selectedPartner) && accountRefValid && !initiate.isPending;
 
     async function handlePay() {
-        if (!flow.pendingBooking || !selectedPartner) return;
+        if (!booking || !selectedPartner) return;
         setError('');
+
+        const body: InitiatePaymentDTO = {
+            bookingId:        booking.id,
+            method:           'SantimPay',
+            accountRef:       toE164(accountRef.trim()),  // must be E.164; server forwards verbatim to SantimPay
+            santimPayPartner: selectedPartner,
+        };
 
         try {
             const txn = await initiate.mutateAsync({
-                body: {
-                    bookingId:        flow.pendingBooking.id,
-                    method:           'SantimPay',
-                    accountRef:       toE164(accountRef.trim()),  // must be E.164; server forwards verbatim to SantimPay
-                    santimPayPartner: selectedPartner,
-                },
-                idempotencyKey,
+                body,
+                idempotencyKey: attemptKey.current.keyFor(body),
             });
+            attemptKey.current.settle();
+            lastTxnId.current = txn.transactionId;
 
             // 'SantimPay' is only the gateway that routed the charge — the receipt
             // should show the downstream rail the passenger actually paid through.
@@ -120,18 +145,26 @@ export default function PaymentScreen() {
                 pathname: '/(tabs)/booking/waiting',
                 params:   {
                     transactionId:        txn.transactionId,
+                    bookingId:            booking.id,
+                    attempt:              uuidv4(),
                     providerInstructions: txn.providerInstructions ?? '',
                     expiresAt:            txn.expiresAt ?? '',
                 },
             });
         } catch (e) {
+            attemptKey.current.settleOnError(e);
             const { code, existingTxnId } = parsePaymentError(e);
 
-            if (code.includes('AlreadyInProgress') && existingTxnId) {
+            if (code.includes('AlreadyInProgress')) {
                 // A payment is already running — resume it on the waiting screen
+                const transactionId = existingTxnId ?? lastTxnId.current;
+                if (!transactionId) {
+                    setError(t('booking.payment.already_in_progress'));
+                    return;
+                }
                 router.replace({
                     pathname: '/(tabs)/booking/waiting',
-                    params:   { transactionId: existingTxnId },
+                    params:   { transactionId, bookingId: booking.id, attempt: uuidv4() },
                 });
                 return;
             }
@@ -175,7 +208,7 @@ export default function PaymentScreen() {
                         <Text style={styles.amountLabel}>Total amount due</Text>
                         <Text style={styles.amountValue}>ETB {totalEtb.toFixed(2)}</Text>
                         <Text style={styles.amountSub}>
-                            {flow.selectedSeats.length} seat(s) · {flow.origin} → {flow.destination}
+                            {seatCount} seat(s) · {origin} → {destination}
                         </Text>
                     </View>
 

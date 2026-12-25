@@ -19,6 +19,7 @@ import { useAuthStore } from '../../src/features/auth/store/authStore';
 import { apiClient } from '../../src/api/client';
 import { ENDPOINTS } from '../../src/api/endpoints';
 import { storeTokens } from '../../src/features/auth/utils/token';
+import { normalizeTokenPair } from '../../src/features/auth/utils/tokenPair';
 import type { ApiResponse, SetupProfileResponse, SetupProfileCommand } from '../../src/api/types';
 
 export default function SetupScreen() {
@@ -56,13 +57,8 @@ export default function SetupScreen() {
 
             const { user, tokens, agreementRequired } = res.data.data;
 
-            if (tokens) {
-                await storeTokens({
-                    accessToken: tokens.accessToken,
-                    refreshToken: tokens.refreshToken,
-                    expiresIn: tokens.expiresIn,
-                });
-            }
+            const newTokens = normalizeTokenPair(tokens);
+            if (newTokens) await storeTokens(newTokens);
 
             setUser({
                 id: user.id,

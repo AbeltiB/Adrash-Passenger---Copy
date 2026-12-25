@@ -1,5 +1,5 @@
 import { useMutation } from '@tanstack/react-query';
-import { refreshAccessToken } from '../../../api/client';
+import { refreshAccessToken, SessionExpiredError } from '../../../api/client';
 import { clearTokens } from '../utils/token';
 import { useAuthStore } from '../store/authStore';
 import type { AuthTokens } from '../../../types';
@@ -11,7 +11,8 @@ export function useRefreshToken() {
 
     return useMutation<AuthTokens, unknown, void>({
         mutationFn: refreshAccessToken,
-        onError: async () => {
+        onError: async (err) => {
+            if (!(err instanceof SessionExpiredError)) return; // offline: keep the session
             await clearTokens();
             logout();
         },

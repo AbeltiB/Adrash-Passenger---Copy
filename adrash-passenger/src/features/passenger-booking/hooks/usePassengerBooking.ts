@@ -80,16 +80,18 @@ export function useSeats(tripId?: string) {
 
 // ─── Bookings ─────────────────────────────────────────────────────────────────
 
-export function useBookings(status: BookingStatusDTO) {
+export function useBookings(status: BookingStatusDTO, enabled = true) {
     return useInfiniteQuery({
         queryKey: bookingKeys.bookings(status),
+        enabled,
         queryFn:  ({ pageParam = 1, signal }) =>
             bookingRepository.list(status, pageParam as number, 20, signal),
         initialPageParam: 1,
-        getNextPageParam: (last) =>
-            last.meta?.totalPages && last.meta.page && last.meta.page < last.meta.totalPages
-                ? last.meta.page + 1
-                : undefined,
+        getNextPageParam: (last) => {
+            const page = last.meta?.currentPage ?? last.meta?.page;
+            const total = last.meta?.totalPages;
+            return page && total && page < total ? page + 1 : undefined;
+        },
     });
 }
 

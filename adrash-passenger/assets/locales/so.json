@@ -250,7 +250,13 @@
         "bus_location": "Meesha Baska",
         "load_more": "Soo shub kuwo dheeraad ah",
         "loading": "Safarrada ayaa soo shubmaya…",
-        "could_not_load": "Safarrada lama soo shubi karin"
+        "could_not_load": "Safarrada lama soo shubi karin",
+        "complete_payment": "Dhammaystir bixinta",
+        "pay_within": "Ku bixi {{minutes}} daqiiqo gudahood si aad u haysato kuraastaada.",
+        "payment_pending": "Weli lama bixin. Kuraastaada waxaa laguu hayaa wakhti gaaban.",
+        "hold_expired": "Wakhtigii bixinta wuu dhammaaday.",
+        "no_longer_payable": "Ballankan lama bixin karo hadda ka dib. Fadlan mar kale ballanso.",
+        "cancel_unpaid_note": "Ballankan weli lama bixin, markaa lacag la soo celiyo ma jirto. Haddii aad hadda ansixisay bixin, sug inta ay dhammaanayso ka hor intaadan joojin."
     },
     "rewards": {
         "title": "Abaalmarinta",
