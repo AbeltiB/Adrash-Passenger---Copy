@@ -1,13 +1,11 @@
 // app/(tabs)/index.tsx
 // Home / search screen.
 // Hero header extends behind the status bar for a full-bleed branded look.
-// StatusBar is explicitly set to "light" so the white clock/battery icons are
-// visible on the dark-blue hero background.
+// The white clock/battery icons for it are set in app/_layout.tsx.
 
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { router } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
 import {
     Image,
     Modal,
@@ -251,7 +249,6 @@ export default function HomeTab() {
         // SafeAreaView background = brand dark blue so the status bar area is branded
         <SafeAreaView style={styles.outerContainer} edges={['top']}>
             {/* Light icons (white clock/battery) on the dark-blue hero */}
-            <StatusBar style="light" />
 
             {/* ── Hero header ── */}
             <View style={styles.hero}>
@@ -408,7 +405,7 @@ export default function HomeTab() {
                         <Text style={styles.sectionTitle}>{t('home.matching_routes')}</Text>
                         {routesQuery.isLoading ? (
                             <StateView title={t('home.loading_routes')} loading />
-                        ) : routesQuery.isError ? (
+                        ) : !routesQuery.data ? (
                             <StateView
                                 title={t('home.could_not_load')}
                                 subtitle={t('home.check_connection')}

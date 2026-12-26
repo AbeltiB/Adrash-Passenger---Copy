@@ -1,0 +1,42 @@
+# Runs on every pull request and on main, so a mistake is found before a release.
+name: Checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Lint,   run: npm run lint }
+          - { name: Types,  run: npm run typecheck }
+          - { name: Tests,  run: npm test }
+          - { name: Bundle, run: npx expo export --platform android }
+    defaults:
+      run:
+        working-directory: adrash-passenger
+    env:
+      EXPO_NO_TELEMETRY: 1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: adrash-passenger/package-lock.json
+      - run: npm ci
+      - run: ${{ matrix.run }}

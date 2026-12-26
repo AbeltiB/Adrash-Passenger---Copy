@@ -6,7 +6,6 @@ import { clearAllSecureData, getRefreshToken } from '../utils/token';
 import { useAuthStore } from '../store/authStore';
 import { useBookingFlowStore } from '../../passenger-booking/store/bookingFlowStore';
 import { rememberAgreement } from '../../agreements/afterSignIn';
-import { queryClient } from '../../../lib/queryClient';
 import { removeKey } from '../../../lib/storage';
 import { MMKVKeys } from '../../../constants/mmkvKeys';
 
@@ -19,8 +18,7 @@ async function revokeSession(): Promise<void> {
 
 /**
  * Handles graceful logout: notifies backend, then clears everything local —
- * tokens, device token/phone, cached passenger/booking PII, and react-query
- * cache. This is a shared device's only real reset point: if a different
+ * tokens, device token/phone, and (in `logout`) all loaded and saved data. This is a shared device's only real reset point: if a different
  * person signs in next, nothing from this session should still be readable
  * or pre-filled for them.
  */
@@ -45,7 +43,6 @@ export function useLogout() {
             rememberAgreement(null);
             useBookingFlowStore.getState().resetFlow();
             removeKey(MMKVKeys.PIN_HAS_BEEN_SET);
-            queryClient.clear();
         },
     });
 }

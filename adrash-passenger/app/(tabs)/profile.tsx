@@ -9,6 +9,7 @@ import {
     Linking,
     Modal,
     Platform,
+    I18nManager,
     Pressable,
     ScrollView,
     Share,
@@ -435,33 +436,38 @@ export default function ProfileTab() {
                 {/* ── Account ── */}
                 <SectionTitle label={t('profile.account_section')} />
                 <Card>
-                    <Pressable style={styles.rowItem} onPress={() => setLangPickerOpen((v) => !v)}>
+                    <Pressable
+                        style={styles.rowItem}
+                        onPress={() => setLangPickerOpen((v) => !v)}
+                        accessibilityRole="button"
+                        accessibilityState={{ expanded: langPickerOpen }}
+                    >
                         <Text style={styles.rowIcon}>🌐</Text>
                         <View style={{ flex: 1 }}>
                             <Text style={styles.rowLabel}>{t('profile.language')}</Text>
                             <Text style={styles.rowSub}>{currentLangLabel}</Text>
                         </View>
-                        <Text style={styles.rowChev}>{langPickerOpen ? '∨' : ARROWS.chevron}</Text>
+                        <Text style={[styles.rowChev, langPickerOpen && styles.rowChevOpen]}>{ARROWS.chevron}</Text>
                     </Pressable>
                     {langPickerOpen && (
-                        <View style={styles.inlineLangPicker}>
-                            {LANGUAGES.map((l) => (
-                                <Pressable
-                                    key={l.code}
-                                    style={[
-                                        styles.inlineLangOpt,
-                                        localLanguage === l.code && styles.inlineLangOptActive,
-                                    ]}
-                                    onPress={() => applyLanguage(l.code)}
-                                >
-                                    <Text style={[
-                                        styles.inlineLangOptText,
-                                        localLanguage === l.code && styles.inlineLangOptTextActive,
-                                    ]}>
-                                        {l.nativeLabel}
-                                    </Text>
-                                </Pressable>
-                            ))}
+                        <View style={styles.langList}>
+                            {LANGUAGES.map((l, i) => {
+                                const active = localLanguage === l.code;
+                                return (
+                                    <Pressable
+                                        key={l.code}
+                                        style={[styles.langRow, i > 0 && styles.langDivider, active && styles.langRowActive]}
+                                        onPress={() => applyLanguage(l.code)}
+                                        accessibilityRole="radio"
+                                        accessibilityState={{ checked: active }}
+                                    >
+                                        <Text style={[styles.langName, active && styles.langNameActive]}>
+                                            {l.nativeLabel}
+                                        </Text>
+                                        {active && <Text style={styles.langNameActive}>✓</Text>}
+                                    </Pressable>
+                                );
+                            })}
                         </View>
                     )}
                     <View style={[styles.rowItem, styles.rowDivider]}>
@@ -763,6 +769,7 @@ const styles = StyleSheet.create({
     rowLabel:   { color: Colors.text.primary, fontWeight: '600' },
     rowSub:     { color: Colors.text.tertiary, fontSize: 12, marginTop: 2 },
     rowChev:    { fontSize: 22, color: Colors.text.tertiary },
+    rowChevOpen: { transform: [{ rotate: I18nManager.isRTL ? '-90deg' : '90deg' }] },
 
     deleteRow:  { paddingVertical: Spacing.sm },
     deleteText: { color: Colors.semantic.error, fontWeight: '700', fontSize: 14 },
@@ -780,14 +787,19 @@ const styles = StyleSheet.create({
     },
     retryText: { color: Colors.neutral.white, fontWeight: '700' },
 
-    inlineLangPicker: { flexDirection: 'row', gap: Spacing.sm, paddingTop: Spacing.sm, paddingBottom: Spacing.xs },
-    inlineLangOpt: {
-        flex: 1, paddingVertical: 10, borderRadius: BorderRadius.md,
-        borderWidth: 1.5, borderColor: Colors.border.light, alignItems: 'center',
+    langList: {
+        borderWidth: 1, borderColor: Colors.border.light,
+        borderRadius: BorderRadius.md, overflow: 'hidden',
+        marginTop: Spacing.xs, marginBottom: Spacing.md,
     },
-    inlineLangOptActive:     { borderColor: Colors.brand.primary, backgroundColor: Colors.brand.primaryTint },
-    inlineLangOptText:       { color: Colors.text.secondary, fontWeight: '600', fontSize: 12 },
-    inlineLangOptTextActive: { color: Colors.brand.primary, fontWeight: '700' },
+    langRow: {
+        flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
+        minHeight: 48, paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm,
+    },
+    langDivider:    { borderTopWidth: 1, borderTopColor: Colors.border.light },
+    langRowActive:  { backgroundColor: Colors.brand.primaryTint },
+    langName:       { color: Colors.text.primary, fontWeight: '500', fontSize: 15 },
+    langNameActive: { color: Colors.brand.primary, fontWeight: '700', fontSize: 15 },
 
     // ── Edit name bottom sheet ─────────────────────────────────────────────────
     editBackdrop: {

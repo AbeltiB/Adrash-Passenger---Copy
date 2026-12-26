@@ -2,7 +2,7 @@
 import * as Sentry from '@sentry/react-native';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useRef, useState } from 'react';
-import { Stack } from 'expo-router';
+import { Stack, useSegments } from 'expo-router';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -13,7 +13,8 @@ import { router } from 'expo-router';
 import { initI18n } from '../src/lib/i18n';
 import { applyDirection } from '../src/lib/rtl';
 import { queryClient } from '../src/lib/queryClient';
-import { readString } from '../src/lib/storage';
+import { startSavedData } from '../src/lib/savedData';
+import { readString, storageError } from '../src/lib/storage';
 import { MMKVKeys } from '../src/constants/mmkvKeys';
 import { Colors } from '../src/constants';
 import { OfflineBanner } from '../src/components/layout/OfflineBanner';
@@ -35,8 +36,28 @@ Sentry.init({
     environment:       __DEV__ ? 'development' : 'production',
 });
 
+// Without storage the app forgets the language, terms and tickets at every start.
+if (storageError) {
+    console.warn('Phone storage is not available', storageError);
+    Sentry.captureException(storageError);
+}
+
+// Before the first screen, so it opens with the data of last time.
+startSavedData();
+
 // Keep OS splash screen visible until both i18n and auth check are done.
 void SplashScreen.preventAutoHideAsync();
+
+// ── Status bar ────────────────────────────────────────────────────────────────
+// The clock and battery icons must stand out: dark on the white screens, white
+// on the blue top of the tabs and the live map. Decided here only, because the
+// tab screens stay mounted under the screens opened from them.
+const WHITE_TOP = ['(auth)', 'reviews', 'trips'];
+
+function AppStatusBar() {
+    const [group] = useSegments() as string[];
+    return <StatusBar style={group && WHITE_TOP.includes(group) ? 'dark' : 'light'} />;
+}
 
 // ── Root layout ────────────────────────────────────────────────────────────────
 
@@ -92,7 +113,7 @@ function RootLayout() {
             <GestureHandlerRootView style={{ flex: 1 }}>
                 <SafeAreaProvider>
                     <QueryClientProvider client={queryClient}>
-                        <StatusBar style="light" />
+                        <AppStatusBar />
                         <OfflineBanner />
                         {/* Own provider: below the banner no space is needed for the status bar */}
                         <SafeAreaProvider>

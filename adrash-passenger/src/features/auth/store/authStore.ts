@@ -5,7 +5,7 @@ import type { AuthState, DriverStatus, Language, User } from '../../../types';
 import { MMKVKeys } from '../../../constants';
 import i18n from '../../../lib/i18n';
 import { createZustandStorage, getStorage } from '../../../lib/storage';
-import { ticketStore } from '../../../lib/ticketStore';
+import { forgetPassengerData } from '../../../lib/savedData';
 
 const authStorage = getStorage(MMKVKeys.AUTH_STORE);
 const zustandStorage = createZustandStorage(MMKVKeys.AUTH_STORE);
@@ -71,7 +71,7 @@ export const useAuthStore = create<AuthState>()(
             setAuthInitialized: () => set({ authInitialized: true }),
 
             logout: () => {
-                ticketStore.clear();
+                forgetPassengerData();
                 set({
                     user:                 null,
                     isAuthenticated:      false,

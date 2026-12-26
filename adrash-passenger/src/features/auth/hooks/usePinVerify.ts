@@ -4,6 +4,7 @@ import { apiClient } from '../../../api/client';
 import { ENDPOINTS } from '../../../api/endpoints';
 import type { ApiResponse, AuthTokens } from '../../../types';
 import type { UserDto } from '../../../api/types';
+import { forgetPassengerData } from '../../../lib/savedData';
 import { useAuthStore } from '../store/authStore';
 import {
   storeDevicePhone,
@@ -64,6 +65,7 @@ export function usePinVerify() {
       return { ...data, tokens };
     },
     onSuccess: async (result, payload) => {
+      forgetPassengerData(); // it may be someone else's than the last session's
       await storeTokens(result.tokens);
       await storeDevicePhone(payload.phone);
       if (result.deviceToken) await storeDeviceToken(result.deviceToken);

@@ -2,6 +2,11 @@ import type { BookingDTO, PassengerDetailDTO } from '../dtos/bookingDtos';
 
 const HOUR = 3_600_000;
 
+/** Never paid, and the bus has left: it can't be paid for any more. */
+export function isMissed(booking: BookingDTO, now = Date.now()): boolean {
+    return booking.status === 'Pending' && Date.parse(booking.trip?.departureTime ?? '') <= now;
+}
+
 /** Paid bookings: these have a ticket. */
 export function hasTicket(booking: BookingDTO): boolean {
     return ['Confirmed', 'CheckedIn', 'Completed'].includes(booking.status);

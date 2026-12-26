@@ -4,7 +4,7 @@
 //       PATCH /notifications/read-all
 
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Colors, Spacing, BorderRadius, Shadow } from '../../src/constants';
@@ -16,6 +16,7 @@ import {
 import { ARROWS } from '../../src/lib/rtl';
 import { timeAgo } from '../../src/utils/date';
 import { useBackTo } from '../../src/hooks/useBackTo';
+import { usePullToRefresh } from '../../src/hooks/usePullToRefresh';
 import type { NotificationDto, NotificationEventType } from '../../src/api/types';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -89,6 +90,7 @@ export default function NotificationsScreen() {
     const goBack = useBackTo(() => router.navigate('/(tabs)'));
     const { t } = useTranslation();
     const query       = useNotifications();
+    const pull        = usePullToRefresh(query.refetch);
     const markRead    = useMarkNotificationRead();
     const markAllRead = useMarkAllNotificationsRead();
 
@@ -135,20 +137,17 @@ export default function NotificationsScreen() {
             </View>
 
             {/* ── Content ── */}
-            <ScrollView
+            <FlatList
+                data={notifications}
+                keyExtractor={(n) => n.id}
+                renderItem={({ item }) => <NotificationItem item={item} onPress={handleTap} />}
                 contentContainerStyle={styles.list}
-                refreshControl={
-                    <RefreshControl
-                        refreshing={query.isRefetching}
-                        onRefresh={() => void query.refetch()}
-                    />
-                }
-            >
-                {query.isLoading ? (
+                refreshControl={<RefreshControl {...pull} />}
+                ListEmptyComponent={query.isLoading ? (
                     <View style={styles.centred}>
                         <ActivityIndicator size="large" color={Colors.brand.primary} />
                     </View>
-                ) : query.isError ? (
+                ) : !query.data ? (
                     <View style={styles.centred}>
                         <Text style={styles.emptyIcon}>⚠️</Text>
                         <Text style={styles.emptyText}>{t('notifications.could_not_load')}</Text>
@@ -156,34 +155,27 @@ export default function NotificationsScreen() {
                             <Text style={styles.retryText}>{t('common.retry')}</Text>
                         </Pressable>
                     </View>
-                ) : notifications.length === 0 ? (
+                ) : (
                     <View style={styles.centred}>
                         <Text style={styles.emptyIcon}>✓</Text>
                         <Text style={styles.emptyText}>{t('notifications.all_caught_up')}</Text>
                         <Text style={styles.emptySubText}>{t('notifications.empty_sub')}</Text>
                     </View>
-                ) : (
-                    <>
-                        {notifications.map((n) => (
-                            <NotificationItem key={n.id} item={n} onPress={handleTap} />
-                        ))}
-
-                        {query.hasNextPage && (
-                            <Pressable
-                                style={styles.loadMore}
-                                onPress={() => void query.fetchNextPage()}
-                                disabled={query.isFetchingNextPage}
-                            >
-                                {query.isFetchingNextPage ? (
-                                    <ActivityIndicator color={Colors.brand.primary} />
-                                ) : (
-                                    <Text style={styles.loadMoreText}>{t('trips.load_more')}</Text>
-                                )}
-                            </Pressable>
-                        )}
-                    </>
                 )}
-            </ScrollView>
+                ListFooterComponent={query.hasNextPage ? (
+                    <Pressable
+                        style={styles.loadMore}
+                        onPress={() => void query.fetchNextPage()}
+                        disabled={query.isFetchingNextPage}
+                    >
+                        {query.isFetchingNextPage ? (
+                            <ActivityIndicator color={Colors.brand.primary} />
+                        ) : (
+                            <Text style={styles.loadMoreText}>{t('trips.load_more')}</Text>
+                        )}
+                    </Pressable>
+                ) : null}
+            />
           </View>
         </SafeAreaView>
     );
