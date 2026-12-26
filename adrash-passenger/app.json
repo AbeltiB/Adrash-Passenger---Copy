@@ -76,8 +76,8 @@
         "@sentry/react-native/expo",
         {
           "url": "https://sentry.io/",
-          "project": "react-native",
-          "organization": "abelti"
+          "project": "adrash-passenger",
+          "organization": "bs-technologies"
         }
       ],
       "@maplibre/maplibre-react-native",
