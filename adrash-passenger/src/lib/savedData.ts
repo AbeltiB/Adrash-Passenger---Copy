@@ -12,8 +12,8 @@ const KEY = 'queries';
 const SAVE_DELAY_MS = 1_000;
 const store = getStorage('saved-data');
 
-/** Data of another app version may have another shape, so it is not read. */
-const version = Constants.expoConfig?.version ?? '';
+/** Data of another release may have another shape, so it is not read. */
+const version = [Constants.expoConfig?.version, Constants.expoConfig?.android?.versionCode].join('/');
 
 interface Saved { version: string; queries: { key: QueryKey; data: unknown }[] }
 
