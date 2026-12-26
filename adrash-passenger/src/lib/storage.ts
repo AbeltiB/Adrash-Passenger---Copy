@@ -3,9 +3,10 @@
 import { MMKV } from '@bsky.app/react-native-mmkv';
 
 /**
- * react-native-mmkv is not bundled in Expo Go. Creating an MMKV instance there
- * throws because the native module is unavailable, so this adapter falls back to
- * a synchronous in-memory store. Production/dev-client builds still use MMKV.
+ * MMKV has no native part in Expo Go, so creating an instance there throws and
+ * this adapter falls back to memory. Everything is then lost when the app
+ * closes: in a real build that is a bug, so it is kept in `storageError` and
+ * reported by the root layout.
  */
 type StorageValue = string | number | boolean;
 
@@ -19,6 +20,27 @@ type SyncStorage = {
 };
 
 const instances = new Map<string, SyncStorage>();
+
+/** Why the phone's storage could not be used (null: it works). */
+export let storageError: unknown = null;
+
+/**
+ * MMKV 2 refuses to start without `nativeCallSyncHook`, its sign that the code
+ * runs on the phone. React Native's new architecture no longer has that hook,
+ * although MMKV works there. So give it one while it starts, and only then:
+ * other code uses the hook to detect the old architecture.
+ */
+function openMMKV(id: string): SyncStorage {
+  const g = globalThis as { nativeCallSyncHook?: unknown };
+  if (g.nativeCallSyncHook != null) return new MMKV({ id });
+
+  g.nativeCallSyncHook = () => undefined;
+  try {
+    return new MMKV({ id });
+  } finally {
+    delete g.nativeCallSyncHook;
+  }
+}
 
 function createMemoryStorage(): SyncStorage {
   const values = new Map<string, StorageValue>();
@@ -55,8 +77,9 @@ export function getStorage(id = 'app'): SyncStorage {
   let next: SyncStorage;
 
   try {
-    next = new MMKV({ id });
-  } catch {
+    next = openMMKV(id);
+  } catch (e) {
+    storageError = e;
     next = createMemoryStorage();
   }
 

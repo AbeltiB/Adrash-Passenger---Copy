@@ -1,5 +1,6 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import type {
+    BookingDTO,
     BookingStatusDTO,
     CreateBookingDTO,
     CreateReviewDTO,
@@ -22,6 +23,7 @@ export const bookingKeys = {
     seats:        (id: string) => ['trip', id, 'seats'] as const,
     bookings:     (s: BookingStatusDTO) => ['bookings', s] as const,
     booking:      (id: string) => ['booking', id] as const,
+    pickup:       (id: string) => ['booking', id, 'pickup'] as const,
     cancelInfo:   (id: string) => ['booking', id, 'cancelInfo'] as const,
     location:     (id: string) => ['trip', id, 'location'] as const,
 };
@@ -108,6 +110,34 @@ export function useBookingDetail(bookingId?: string) {
         initialData: () => (bookingId ? ticketStore.get(bookingId) : undefined),
         initialDataUpdatedAt: 0,
     });
+}
+
+/**
+ * The name of a booking's pickup point (null: unknown). The booking list leaves
+ * it out, so it comes from the full booking, or else from the route.
+ */
+export function usePickupName(booking: BookingDTO) {
+    const qc    = useQueryClient();
+    const known = booking.pickupLocation?.name;
+    const query = useQuery({
+        queryKey: bookingKeys.pickup(booking.id),
+        queryFn:  async ({ signal }) => {
+            const listed = booking.pickupLocationId && booking.trip?.routeId;
+            const full   = listed ? booking : await bookingRepository.detail(booking.id, signal);
+            if (full.pickupLocation?.name) return full.pickupLocation.name;
+
+            const routeId = full.trip?.routeId;
+            if (!routeId || !full.pickupLocationId) return null;
+            const { pickups } = await qc.fetchQuery({
+                queryKey: bookingKeys.routeBundle(routeId),
+                queryFn:  () => routeService.getRouteBundle(routeId),
+            });
+            return pickups.find((p) => p.id === full.pickupLocationId)?.name ?? null;
+        },
+        enabled:   !known,
+        staleTime: Infinity, // a booking's pickup point never changes
+    });
+    return known ?? query.data ?? null;
 }
 
 interface CreateBookingPayload {

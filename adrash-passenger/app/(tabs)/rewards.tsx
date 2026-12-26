@@ -10,7 +10,7 @@ import { formatShortDate, safeFormat } from '../../src/utils/date';
 import { useRewardsBalance } from '../../src/features/profile/hooks/useRewardsBalance';
 import { useReferral } from '../../src/features/profile/hooks/useReferral';
 import { useRewardsHistory } from '../../src/features/profile/hooks/useRewardsHistory';
-import type { RewardsTransactionType } from '../../src/api/types';
+import type { RewardsBalanceDto, RewardsTransactionType } from '../../src/api/types';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -24,6 +24,18 @@ function txIcon(type: RewardsTransactionType): string {
     }
 }
 
+/** Server texts can hold a raw trip or booking id, e.g. "Earn from trip 8164…". */
+const RAW_ID = /[0-9a-f]{32}|[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/i;
+
+/**
+ * What 100 points are worth, from the server's own numbers. Its birr value is
+ * rounded to cents, so with few points the rate would be a guess (null).
+ */
+function per100Points(b: RewardsBalanceDto | undefined): string | null {
+    if (!b || b.pointsBalance < 50 || !(b.etbEquivalent > 0)) return null;
+    return ((b.etbEquivalent / b.pointsBalance) * 100).toFixed(2).replace(/\.00$/, '');
+}
+
 // ─── Screen ───────────────────────────────────────────────────────────────────
 
 export default function RewardsTab() {
@@ -31,6 +43,8 @@ export default function RewardsTab() {
     const balance  = useRewardsBalance();
     const referral = useReferral();
     const history  = useRewardsHistory();
+
+    const per100   = per100Points(balance.data);
 
     const transactions = history.data?.pages.flatMap((p) => p.items) ?? [];
     const isRefreshing = balance.isFetching || referral.isFetching || history.isFetching;
@@ -111,7 +125,7 @@ export default function RewardsTab() {
                     </View>
                     <View style={styles.howRow}>
                         <Text style={styles.howIcon}>🛒</Text>
-                        <Text style={styles.howText}>{t('rewards.how_redeem')}</Text>
+                        <Text style={styles.howText}>{per100 ? t('rewards.how_redeem', { amount: per100 }) : t('rewards.how_redeem_any')}</Text>
                     </View>
                     <View style={styles.howRow}>
                         <Text style={styles.howIcon}>👥</Text>
@@ -179,7 +193,7 @@ export default function RewardsTab() {
                                     </View>
                                     <View style={styles.txBody}>
                                         <Text style={styles.txLabel}>
-                                            {tx.description ?? t(`rewards.type.${tx.type}`, { defaultValue: tx.type })}
+                                            {tx.description && !RAW_ID.test(tx.description) ? tx.description : t(`rewards.type.${tx.type}`, { defaultValue: tx.type })}
                                         </Text>
                                         <Text style={styles.txDate}>{safeFormat(tx.createdAt, (d) => formatShortDate(d, i18n.language))}</Text>
                                     </View>
