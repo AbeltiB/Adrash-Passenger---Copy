@@ -18,7 +18,7 @@ import {
 } from '@/lib/ethiopianCalendar';
 import { formatDayForLang, formatMonthYear, formatTimeForLang } from '@/utils/date';
 
-const AM_PERIOD_HOURS: ReadonlyArray<ReadonlyArray<number>> = [
+const AM_PERIOD_HOURS: readonly (readonly number[])[] = [
     [12, 1, 2, 3, 4, 5],   // ጥዋት
     [6, 7, 8, 9, 10, 11],  // ቀን
     [12, 1, 2, 3, 4, 5],   // ምሽት

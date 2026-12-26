@@ -1,4 +1,4 @@
-﻿// app/(tabs)/booking/summary.tsx
+// app/(tabs)/booking/summary.tsx
 // Final booking review: route details, fare breakdown, optional rewards redemption.
 // Creates the booking on the server and advances to payment.
 

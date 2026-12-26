@@ -16,6 +16,7 @@ import { queryClient } from '../src/lib/queryClient';
 import { readString } from '../src/lib/storage';
 import { MMKVKeys } from '../src/constants/mmkvKeys';
 import { Colors } from '../src/constants';
+import { OfflineBanner } from '../src/components/layout/OfflineBanner';
 import { AppErrorBoundary } from '../src/components/ErrorBoundary';
 import { useAuthStore } from '../src/features/auth/store/authStore';
 import {
@@ -92,19 +93,23 @@ function RootLayout() {
                 <SafeAreaProvider>
                     <QueryClientProvider client={queryClient}>
                         <StatusBar style="light" />
-                        <Stack screenOptions={{ headerShown: false }}>
-                            {/* Auth group */}
-                            <Stack.Screen name="(auth)" />
+                        <OfflineBanner />
+                        {/* Own provider: below the banner no space is needed for the status bar */}
+                        <SafeAreaProvider>
+                            <Stack screenOptions={{ headerShown: false }}>
+                                {/* Auth group */}
+                                <Stack.Screen name="(auth)" />
 
-                            {/* Tabs + all sub-screens with tab bar */}
-                            <Stack.Screen name="(tabs)" />
+                                {/* Tabs + all sub-screens with tab bar */}
+                                <Stack.Screen name="(tabs)" />
 
-                            {/* Full-screen live tracking (no tab bar) */}
-                            <Stack.Screen
-                                name="trip/[id]/tracking"
-                                options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }}
-                            />
-                        </Stack>
+                                {/* Full-screen live tracking (no tab bar) */}
+                                <Stack.Screen
+                                    name="trip/[id]/tracking"
+                                    options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }}
+                                />
+                            </Stack>
+                        </SafeAreaProvider>
                     </QueryClientProvider>
                 </SafeAreaProvider>
             </GestureHandlerRootView>

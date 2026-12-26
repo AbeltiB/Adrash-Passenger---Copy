@@ -1,4 +1,4 @@
-﻿// app/(tabs)/search/results.tsx
+// app/(tabs)/search/results.tsx
 // Trip search results — filtered by origin/destination/date from bookingFlowStore.
 // Sort: earliest departure or most available seats.
 

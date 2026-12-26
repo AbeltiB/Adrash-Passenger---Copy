@@ -157,7 +157,7 @@ export default function PinSetupScreen() {
                 );
             }
         }
-    }, [activePin, isPending, step, pin, setActive, shake, setupPin]);
+    }, [activePin, isPending, step, pin, setActive, shake, setupPin, resetMutation]);
 
     const handleDelete = useCallback(() => {
         if (isPending) return;

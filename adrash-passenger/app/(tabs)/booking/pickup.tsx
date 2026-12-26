@@ -1,4 +1,4 @@
-﻿// app/(tabs)/booking/pickup.tsx
+// app/(tabs)/booking/pickup.tsx
 //
 // Pickup selection — redesigned.
 //   • Dropoff is REMOVED from the UI — the terminal (last isDropoff stop) is
@@ -95,7 +95,7 @@ function PickupContent() {
     const routeId = f.selectedTrip?.routeId ?? f.selectedTrip?.route?.id ?? f.selectedRoute?.id;
     const q = useRouteBundle(routeId);
 
-    const stops   = q.data?.stops   ?? [];
+    const stops   = useMemo(() => q.data?.stops ?? [], [q.data]);
     const pickups = q.data?.pickups ?? [];
 
     // The destination terminal is always the last isDropoff stop on the route
@@ -151,10 +151,13 @@ function PickupContent() {
         if (validStops.length === 0) return null;
         const lats = validStops.map((s) => s.lat);
         const lngs = validStops.map((s) => s.lng);
-        return {
-            ne: [Math.max(...lngs), Math.max(...lats)] as [number, number],
-            sw: [Math.min(...lngs), Math.min(...lats)] as [number, number],
-        };
+        // West, south, east, north, with a margin so that a single stop isn't
+        // zoomed in all the way.
+        const margin = 0.005;
+        return [
+            Math.min(...lngs) - margin, Math.min(...lats) - margin,
+            Math.max(...lngs) + margin, Math.max(...lats) + margin,
+        ] as [number, number, number, number];
     }, [validStops]);
 
     const canContinue = Boolean(f.selectedPickup && f.selectedDropoff);
@@ -249,15 +252,8 @@ function PickupContent() {
                         >
                             {mapBounds && (
                                 <MapLibreGL.Camera
-                                    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                                    bounds={{
-                                        ne: mapBounds.ne,
-                                        sw: mapBounds.sw,
-                                        paddingTop: 30,
-                                        paddingBottom: 30,
-                                        paddingLeft: 20,
-                                        paddingRight: 20,
-                                    } as any}
+                                    bounds={mapBounds}
+                                    padding={{ top: 30, bottom: 30, left: 20, right: 20 }}
                                     duration={0}
                                 />
                             )}

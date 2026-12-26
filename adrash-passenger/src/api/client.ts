@@ -199,6 +199,7 @@ apiClient.interceptors.response.use(
         if (
             !original ||
             original.url === ENDPOINTS.AUTH.REFRESH ||
+            original.url === ENDPOINTS.AUTH.LOGOUT || // useLogout refreshes by itself
             err.response?.status !== 401 ||
             original._retry
         ) {

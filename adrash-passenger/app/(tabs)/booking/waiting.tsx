@@ -1,4 +1,4 @@
-﻿// app/(tabs)/booking/waiting.tsx
+// app/(tabs)/booking/waiting.tsx
 // Polls payment status every 4 s (up to 30 tries = 2 min).
 // Also listens for the deep-link callback from the payment provider:
 //   adrash://payment/callback?status=success&ref=<gatewayRef>

@@ -1,4 +1,4 @@
-﻿// app/(tabs)/booking/seats.tsx
+// app/(tabs)/booking/seats.tsx
 // Seat map. Loads real booked/available data from GET /trips/{id}/seats.
 // If the API returns an empty array (e.g. newly scheduled trip with no seat
 // records yet), falls back to generating all seats from the bus capacity —
@@ -140,11 +140,10 @@ export default function SeatsScreen() {
     // If the API returns seats, use them.
     // If empty (new trip / no records provisioned yet), generate all seats from
     // bus capacity — all shown as available so the passenger can still select.
-    const apiSeats = q.data ?? [];
     const capacity = f.selectedTrip?.bus?.capacity ?? f.selectedTrip?.totalSeats ?? 0;
 
     const seats: SeatDTO[] = useMemo(() => {
-        if (apiSeats.length > 0) return apiSeats;
+        if (q.data?.length) return q.data;
         if (capacity > 0) {
             return Array.from({ length: capacity }, (_, i) => ({
                 seatNumber: i + 1,
@@ -152,7 +151,7 @@ export default function SeatsScreen() {
             }));
         }
         return [];
-    }, [apiSeats, capacity]);
+    }, [q.data, capacity]);
 
     const availableCount = seats.filter((s) => !s.isBooked).length;
     const bookedCount    = seats.filter((s) => s.isBooked).length;
