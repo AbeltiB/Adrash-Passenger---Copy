@@ -7,9 +7,9 @@ import { useTranslation } from 'react-i18next';
 import {
     ActivityIndicator,
     Alert,
+    FlatList,
     Pressable,
     RefreshControl,
-    ScrollView,
     StyleSheet,
     Text,
     View,
@@ -24,6 +24,7 @@ import { bookingRepository } from '@/features/passenger-booking/repositories/boo
 import { useBookingFlowStore } from '@/features/passenger-booking/store/bookingFlowStore';
 import { canTrack, hasTicket as isTicketed, isMissed, ticketQr } from '@/features/passenger-booking/utils/tickets';
 import type { TripsTab } from '@/hooks/useBackTo';
+import { usePullToRefresh } from '@/hooks/usePullToRefresh';
 import { formatDateTimeForLang, safeFormat } from '@/utils/date';
 import { QRCode } from '@/components/QRCode';
 
@@ -333,7 +334,7 @@ export default function MyTripsTab() {
     }
     const query = useTabBookings(tab);
     const { bookings } = query;
-    const [pulling, setPulling] = useState(false);
+    const pull = usePullToRefresh(query.refetch);
 
     // This tab stays mounted, so refresh it whenever it is shown again: a
     // booking may have been paid, cancelled or expired since.
@@ -355,11 +356,6 @@ export default function MyTripsTab() {
             });
         }
     }, [ticketIds, queryClient]);
-
-    async function onPull() {
-        setPulling(true);
-        try { await query.refetch(); } finally { setPulling(false); }
-    }
 
     const emptyMessages: Record<Tab, string> = {
         upcoming: tFn('trips.no_upcoming'),
@@ -393,21 +389,27 @@ export default function MyTripsTab() {
             </View>
 
             {/* ── List ── */}
-            <ScrollView
+            <FlatList
+                data={bookings}
+                keyExtractor={(b) => b.id}
+                renderItem={({ item }) => <BookingCard booking={item} tab={tab} />}
+                initialNumToRender={4}
                 contentContainerStyle={styles.list}
-                refreshControl={
-                    <RefreshControl
-                        refreshing={pulling}
-                        onRefresh={() => void onPull()}
-                    />
-                }
-            >
-                {query.isLoading && bookings.length === 0 ? (
+                refreshControl={<RefreshControl {...pull} />}
+                ListHeaderComponent={query.isError && bookings.length > 0 ? (
+                    // One status failed to load: say so, don't hide it
+                    <Pressable onPress={() => void query.retryFailed()} accessibilityRole="button">
+                        <Text style={styles.partialError}>
+                            ⚠️ {tFn('trips.could_not_load')} · {tFn('common.retry')}
+                        </Text>
+                    </Pressable>
+                ) : null}
+                ListEmptyComponent={query.isLoading ? (
                     <View style={styles.centred}>
                         <ActivityIndicator size="large" color={Colors.brand.primary} />
                         <Text style={styles.loadingText}>{tFn('trips.loading')}</Text>
                     </View>
-                ) : query.isError && bookings.length === 0 ? (
+                ) : query.isError ? (
                     <View style={styles.centred}>
                         <Text style={styles.emptyIcon}>⚠️</Text>
                         <Text style={styles.emptyText}>{tFn('trips.could_not_load')}</Text>
@@ -415,7 +417,7 @@ export default function MyTripsTab() {
                             <Text style={styles.retryText}>{tFn('common.retry')}</Text>
                         </Pressable>
                     </View>
-                ) : bookings.length === 0 ? (
+                ) : (
                     <View style={styles.centred}>
                         <Text style={styles.emptyIcon}>🎫</Text>
                         <Text style={styles.emptyText}>{emptyMessages[tab]}</Text>
@@ -428,37 +430,21 @@ export default function MyTripsTab() {
                             </Pressable>
                         )}
                     </View>
-                ) : (
-                    <>
-                        {/* One status failed to load: say so, don't hide it */}
-                        {query.isError && (
-                            <Pressable onPress={() => void query.retryFailed()} accessibilityRole="button">
-                                <Text style={styles.partialError}>
-                                    ⚠️ {tFn('trips.could_not_load')} · {tFn('common.retry')}
-                                </Text>
-                            </Pressable>
-                        )}
-
-                        {bookings.map((b) => (
-                            <BookingCard key={b.id} booking={b} tab={tab} />
-                        ))}
-
-                        {query.hasNextPage && (
-                            <Pressable
-                                style={styles.loadMore}
-                                onPress={() => void query.fetchNextPage()}
-                                disabled={query.isFetchingNextPage}
-                            >
-                                {query.isFetchingNextPage ? (
-                                    <ActivityIndicator color={Colors.brand.primary} />
-                                ) : (
-                                    <Text style={styles.loadMoreText}>{tFn('trips.load_more')}</Text>
-                                )}
-                            </Pressable>
-                        )}
-                    </>
                 )}
-            </ScrollView>
+                ListFooterComponent={query.hasNextPage && bookings.length > 0 ? (
+                    <Pressable
+                        style={styles.loadMore}
+                        onPress={() => void query.fetchNextPage()}
+                        disabled={query.isFetchingNextPage}
+                    >
+                        {query.isFetchingNextPage ? (
+                            <ActivityIndicator color={Colors.brand.primary} />
+                        ) : (
+                            <Text style={styles.loadMoreText}>{tFn('trips.load_more')}</Text>
+                        )}
+                    </Pressable>
+                ) : null}
+            />
           </View>
         </SafeAreaView>
     );
