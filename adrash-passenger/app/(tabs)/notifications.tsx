@@ -148,7 +148,7 @@ export default function NotificationsScreen() {
                     <View style={styles.centred}>
                         <ActivityIndicator size="large" color={Colors.brand.primary} />
                     </View>
-                ) : query.isError ? (
+                ) : !query.data ? (
                     <View style={styles.centred}>
                         <Text style={styles.emptyIcon}>⚠️</Text>
                         <Text style={styles.emptyText}>{t('notifications.could_not_load')}</Text>

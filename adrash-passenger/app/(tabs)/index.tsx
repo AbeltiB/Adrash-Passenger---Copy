@@ -405,7 +405,7 @@ export default function HomeTab() {
                         <Text style={styles.sectionTitle}>{t('home.matching_routes')}</Text>
                         {routesQuery.isLoading ? (
                             <StateView title={t('home.loading_routes')} loading />
-                        ) : routesQuery.isError ? (
+                        ) : !routesQuery.data ? (
                             <StateView
                                 title={t('home.could_not_load')}
                                 subtitle={t('home.check_connection')}

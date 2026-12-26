@@ -13,6 +13,7 @@ import { router } from 'expo-router';
 import { initI18n } from '../src/lib/i18n';
 import { applyDirection } from '../src/lib/rtl';
 import { queryClient } from '../src/lib/queryClient';
+import { startSavedData } from '../src/lib/savedData';
 import { readString, storageError } from '../src/lib/storage';
 import { MMKVKeys } from '../src/constants/mmkvKeys';
 import { Colors } from '../src/constants';
@@ -40,6 +41,9 @@ if (storageError) {
     console.warn('Phone storage is not available', storageError);
     Sentry.captureException(storageError);
 }
+
+// Before the first screen, so it opens with the data of last time.
+startSavedData();
 
 // Keep OS splash screen visible until both i18n and auth check are done.
 void SplashScreen.preventAutoHideAsync();

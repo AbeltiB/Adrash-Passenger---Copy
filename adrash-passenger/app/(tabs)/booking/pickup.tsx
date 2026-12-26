@@ -209,7 +209,7 @@ function PickupContent() {
             </SafeAreaView>
         );
     }
-    if (q.isError) {
+    if (q.isError && !q.data) {
         return (
             <SafeAreaView style={styles.container} edges={['top']}>
                 <StateView

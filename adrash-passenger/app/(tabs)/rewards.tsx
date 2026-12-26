@@ -77,7 +77,7 @@ export default function RewardsTab() {
                 <View style={styles.balanceCard}>
                     {balance.isLoading ? (
                         <ActivityIndicator color={Colors.neutral.white} size="large" />
-                    ) : balance.isError ? (
+                    ) : !balance.data ? (
                         <Text style={styles.balanceError}>{t('rewards.balance_error')}</Text>
                     ) : (
                         <>
@@ -170,7 +170,7 @@ export default function RewardsTab() {
                     <View style={styles.loadingBox}>
                         <ActivityIndicator color={Colors.brand.primary} />
                     </View>
-                ) : history.isError ? (
+                ) : !history.data ? (
                     <View style={styles.errorBox}>
                         <Text style={styles.errorText}>{t('rewards.history_error')}</Text>
                         <Pressable onPress={() => void history.refetch()}>

@@ -6,6 +6,7 @@ import { router } from 'expo-router';
 import { apiClient, markAgreementAccepted } from '../../api/client';
 import { ENDPOINTS } from '../../api/endpoints';
 import { useAuthStore } from '../auth/store/authStore';
+import { forgetPassengerData } from '../../lib/savedData';
 
 let agreedVersion: string | null = null;
 
@@ -35,6 +36,8 @@ export async function stillNeedsAgreement(required: boolean): Promise<boolean> {
 
 /** Last step of sign-in: the app, or the agreement screen first. */
 export function enterApp(needsAgreement: boolean): void {
+    // A session can also end without a sign-out, e.g. expired at the start.
+    forgetPassengerData();
     agreedVersion = null;
     if (needsAgreement) {
         router.replace({ pathname: '/(auth)/agreement', params: { reaccept: '1', next: 'tabs' } });
