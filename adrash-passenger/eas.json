@@ -10,20 +10,20 @@
       "android": { "buildType": "apk" },
       "env": {
         "SENTRY_DISABLE_AUTO_UPLOAD": "true",
-        "EXPO_PUBLIC_SENTRY_DSN": "https://dcdbe37139080aece279c416b01570d4@o4511500254904320.ingest.us.sentry.io/4511500257722368"
+        "EXPO_PUBLIC_SENTRY_DSN": "https://f6b5bf7b8022337feedce6f49b69133d@o4512668674883584.ingest.de.sentry.io/4512668706144336"
       }
     },
     "preview": {
       "distribution": "internal",
       "android": { "buildType": "apk" },
       "env": {
-        "EXPO_PUBLIC_SENTRY_DSN": "https://dcdbe37139080aece279c416b01570d4@o4511500254904320.ingest.us.sentry.io/4511500257722368"
+        "EXPO_PUBLIC_SENTRY_DSN": "https://f6b5bf7b8022337feedce6f49b69133d@o4512668674883584.ingest.de.sentry.io/4512668706144336"
       }
     },
     "production": {
       "android": { "buildType": "app-bundle" },
       "env": {
-        "EXPO_PUBLIC_SENTRY_DSN": "https://dcdbe37139080aece279c416b01570d4@o4511500254904320.ingest.us.sentry.io/4511500257722368"
+        "EXPO_PUBLIC_SENTRY_DSN": "https://f6b5bf7b8022337feedce6f49b69133d@o4512668674883584.ingest.de.sentry.io/4512668706144336"
       }
     }
   },
