@@ -1,10 +1,20 @@
 import type { PickupLocationDTO, RouteDTO, StopDTO } from '../dtos/bookingDtos';
+import { getAllPages } from './apiEnvelope';
 import { routeRepository } from '../repositories/routeRepository';
 export class RouteService {
-  listRoutes(page?: number, pageSize?: number, signal?: AbortSignal) { return routeRepository.list(page, pageSize, signal); }
+  listRoutes(signal?: AbortSignal) { return getAllPages((page) => routeRepository.list(page, 50, signal)); }
   async getRouteBundle(routeId: string, signal?: AbortSignal) { const [route, pickups] = await Promise.all([routeRepository.detail(routeId, signal), routeRepository.pickupLocations(routeId, signal)]); return { route, pickups, stops: this.buildStops(route, pickups) }; }
-  buildStops(route: RouteDTO, pickups: PickupLocationDTO[]): StopDTO[] { const pickupStops = pickups.map((p) => ({ id: p.id, name: p.name, lat: p.lat, lng: p.lng, sequenceOrder: p.sequenceOrder, isPickup: true, isDropoff: false })); const stops = route.stops ?? []; return [...pickupStops, ...stops].sort((a, b) => a.sequenceOrder - b.sequenceOrder); }
-  filter(routes: RouteDTO[], origin?: string, destination?: string) { return routes.filter((r) => (!origin || (r.originCity ?? '').toLowerCase().includes(origin.toLowerCase())) && (!destination || (r.destinationCity ?? '').toLowerCase().includes(destination.toLowerCase()))); }
+  // Pickups and stops come from two lists with separate numbering, so a third
+  // pickup could sort after the terminal and become impossible to book. The
+  // terminal always goes last, and the merged list gets its own numbering.
+  buildStops(route: RouteDTO, pickups: PickupLocationDTO[]): StopDTO[] {
+      const pickupStops: StopDTO[] = pickups.map((p) => ({ id: p.id, name: p.name, lat: p.lat, lng: p.lng, sequenceOrder: p.sequenceOrder, isPickup: true, isDropoff: false }));
+      const all = [...pickupStops, ...(route.stops ?? [])].sort((a, b) => a.sequenceOrder - b.sequenceOrder);
+      const terminal = all.filter((s) => s.isDropoff).at(-1);
+      const ordered = terminal ? [...all.filter((s) => s !== terminal), terminal] : all;
+      return ordered.map((s, i) => ({ ...s, sequenceOrder: i + 1 }));
+  }
+  filter(routes: RouteDTO[], origin = '', destination = '') { const has = (city: string | undefined, q: string) => (city ?? '').toLowerCase().includes(q.trim().toLowerCase()); return routes.filter((r) => has(r.originCity, origin) && has(r.destinationCity, destination)); }
   // Compares POSITION within the already-merged, already-sorted `stops` list
   // (the same one the route timeline renders), not the two ends' raw
   // `sequenceOrder` fields directly. pickup.sequenceOrder comes from the

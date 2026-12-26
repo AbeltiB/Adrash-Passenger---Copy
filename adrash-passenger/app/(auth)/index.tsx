@@ -7,6 +7,7 @@
 //      a. Token valid + agreement current        → /(tabs)                [straight to home]
 //      b. Token valid + new agreement             → /(auth)/agreement      [re-accept]
 //      c. Token expired + refresh succeeds        → same as (a)/(b) above  [silent session resume]
+//      c2. Token expired + refresh can't be reached (offline, server down) → stay signed in
 //      d. Token/refresh both invalid + deviceToken → /(auth)/phone-login   [phone → OTP]
 //      e. No token / no device token               → show language selector → agreement → phone → OTP
 //
@@ -29,12 +30,13 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import ADRASH_LOGO from '../../assets/Logo Adrash one.png';
 import { Colors, Spacing, BorderRadius } from '../../src/constants';
 import { MMKVKeys } from '../../src/constants/mmkvKeys';
+import { applyDirection } from '../../src/lib/rtl';
 import { changeLanguage } from '../../src/lib/i18n';
 import { LANGUAGES, toApiLanguage } from '../../src/lib/languages';
 import type { Language } from '../../src/types';
 import { writeString } from '../../src/lib/storage';
 import { useAuthStore } from '../../src/features/auth/store/authStore';
-import { apiClient, refreshAccessToken } from '../../src/api/client';
+import { apiClient, refreshAccessToken, SessionExpiredError } from '../../src/api/client';
 import { ENDPOINTS } from '../../src/api/endpoints';
 import {
     clearTokens,
@@ -42,6 +44,19 @@ import {
     getDeviceToken,
     isTokenExpired,
 } from '../../src/features/auth/utils/token';
+
+// On a dead connection, stop waiting for the refresh and open the app. The
+// refresh keeps running and later requests share it.
+const REFRESH_WAIT_MS = 8_000;
+
+function refreshWithinWait(): Promise<unknown> {
+    return Promise.race([
+        refreshAccessToken(),
+        new Promise((_, reject) => {
+            setTimeout(() => reject(new Error('Refresh is taking too long')), REFRESH_WAIT_MS);
+        }),
+    ]);
+}
 
 export default function SplashScreen() {
     const { t, i18n } = useTranslation();
@@ -68,25 +83,21 @@ export default function SplashScreen() {
     // Token is valid (or was just silently refreshed) → check the legal
     // agreement and land the user in the app. Shared by both the "access
     // token still valid" path and the "silent refresh succeeded" path below.
-    const proceedAuthenticated = useCallback(async () => {
+    const proceedAuthenticated = useCallback(async (online = true) => {
         // Set this immediately so the (tabs)/_layout.tsx guard doesn't redirect
         // the user back out while the agreement check below is in flight.
         setAuthenticated(true);
 
-        // ── Agreement check ──────────────────────────────────────────────
-        // Fast path: user has never accepted on this device → go to
-        // agreement without a network round-trip.
-        if (!hasAcceptedAgreement) {
-            router.replace({
-                pathname: '/(auth)/agreement',
-                params: { reaccept: '1', next: 'tabs' },
-            });
+        // Can't reach the server: open the app; the 403 interceptor catches
+        // a new agreement on the next successful request.
+        if (!online) {
+            router.replace('/(tabs)');
             return;
         }
 
         // Slow path: ask the server if the current version is signed.
-        // isSigned = false means a new agreement was published since
-        // the user last accepted. On any network error let them in —
+        // isSigned = false means this user never accepted, or a new
+        // agreement was published since. On any network error let them in —
         // the 403 interceptor will catch it on the next request.
         try {
             const lang = toApiLanguage(preferredLanguage);
@@ -153,13 +164,17 @@ export default function SplashScreen() {
                 // bounced to phone/OTP just because the short-lived access token
                 // expired; only a genuinely invalid/expired/revoked refresh token
                 // should force that.
+                let refresh: 'ok' | 'offline' | 'rejected' = 'ok';
                 try {
-                    await refreshAccessToken();
-                    await proceedAuthenticated();
-                    return;
-                } catch {
-                    await clearTokens();
+                    await refreshWithinWait();
+                } catch (e) {
+                    refresh = e instanceof SessionExpiredError ? 'rejected' : 'offline';
                 }
+                if (refresh !== 'rejected') {
+                    await proceedAuthenticated(refresh === 'ok');
+                    return;
+                }
+                await clearTokens();
 
                 // Refresh token is gone/invalid too — this device has been
                 // registered before → send to phone-login (phone number, OTP).
@@ -184,6 +199,7 @@ export default function SplashScreen() {
         await changeLanguage(lang);
         writeString(MMKVKeys.PREFERRED_LANGUAGE, lang);
         setLanguage(lang);
+        applyDirection(lang); // Arabic restarts the app, back on this screen
     }, [setLanguage]);
 
     const handleContinue = useCallback(() => {
@@ -236,7 +252,7 @@ export default function SplashScreen() {
                     style={styles.cta}
                     onPress={handleContinue}
                     accessibilityRole="button"
-                    accessibilityLabel="Continue"
+                    accessibilityLabel={t('common.continue')}
                 >
                     <Text style={styles.ctaText}>{t('common.continue')}</Text>
                 </Pressable>

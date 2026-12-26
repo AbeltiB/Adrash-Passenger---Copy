@@ -21,7 +21,25 @@
         "skip": "ዝለል",
         "continue": "ቀጽል",
         "edit": "ኣርም",
-        "share": "ኣካፍል"
+        "share": "ኣካፍል",
+        "passenger_n": "ተጓዓዛይ {{n}}",
+        "passenger_of": "ተጓዓዛይ {{n}} ካብ {{total}}",
+        "passengers_n": "ተጓዓዝቲ፦ {{n}}",
+        "seats_n": "መንበራት፦ {{n}}",
+        "seat": "መንበር",
+        "departure": "መበገሲ ሰዓት",
+        "arrival_est": "መብጽሒ (ግምት)",
+        "driver": "መራሒ መኪና",
+        "vehicle": "መኪና",
+        "pickup_point": "ቦታ መሳፈሪ",
+        "dropoff": "መውረዲ",
+        "boarding": "መሳፈሪ",
+        "origin": "መበገሲ",
+        "destination": "መዕለቢ",
+        "booking_ref": "መወከሲ ቁጽሪ ምዝገባ",
+        "ref": "ቁጽሪ",
+        "delete": "ደምስስ",
+        "reward_points": "{{n}} ነጥቢ"
     },
     "auth": {
         "splash": {
@@ -49,7 +67,8 @@
             "error_title": "ውዕል ክምጽእ ኣይተኻእለን",
             "error_body": "ናይ ኢንተርነት ርክብካ ኣረጋግጽ ደጊምካ ፈትን።",
             "update_banner": "ውዕልና ተሓዲሱ — በጃኹም ደጊምኩም ርኣዩን ተቐበሉን ንምቕጻል",
-            "accept_error": "ተቐባልነትካ ክምዝገብ ኣይተኻእለን። ደጊምካ ፈትን።"
+            "accept_error": "ተቐባልነትካ ክምዝገብ ኣይተኻእለን። ደጊምካ ፈትን።",
+            "version": "ሕታም {{version}} · ካብ {{date}} ጀሚሩ"
         },
         "phone": {
             "title": "ቁጽሪ ተሌፎንካ ኣእቱ",
@@ -58,7 +77,8 @@
             "send_otp": "ኮድ ልኣኽ",
             "sending": "እልእኽ ኣሎ…",
             "invalid_phone": "ቅኑዕ ናይ ኢትዮጵያ ቁጽሪ ተሌፎን ኣእቱ",
-            "terms": "ብምቕጻልካ ውዕልናን ፖሊሲ ውልቃውነትናን ትቕበል ኣለኻ"
+            "terms": "ብምቕጻልካ ውዕልናን ፖሊሲ ውልቃውነትናን ትቕበል ኣለኻ",
+            "accepted": "ተቐባልነት ዘለዎም፦ {{formats}}"
         },
         "otp": {
             "title": "ኮድ መረጋገጺ ኣእቱ",
@@ -70,7 +90,8 @@
             "verifying": "የረጋግጽ ኣሎ…",
             "verified": "✓ ተረጋጊጹ! የመሓላልፍ ኣሎ…",
             "invalid_otp": "ጌጋ ኮድ። ደጊምካ ፈትን።",
-            "expired_otp": "ኮድ ኣኺሉ ኣሎ። ሓድሽ ሕተት።"
+            "expired_otp": "ኮድ ኣኺሉ ኣሎ። ሓድሽ ሕተት።",
+            "phone_missing": "ቁጽሪ ተሌፎን የለን። በጃኹም ተመሊስኩም ሓድሽ ኮድ ሕተቱ።"
         },
         "setup": {
             "title": "እንታይ ኢና ክንጽውዓካ?",
@@ -101,7 +122,8 @@
             "use_otp": "OTP ተጠቐም",
             "sending": "ኮድ እልእኽ ኣሎ…",
             "switch_account": "ካልእ ሕሳብ ተጠቐም",
-            "switch_account_full": "ብካልእ ሕሳብ እቶ"
+            "switch_account_full": "ብካልእ ሕሳብ እቶ",
+            "attempts_left": "ዝተረፉ ፈተነታት፦ {{n}}"
         }
     },
     "home": {
@@ -128,7 +150,14 @@
         "search_results_title": "ዘለዉ መስመራት",
         "loading_routes": "መስመራት እናምጽአ ኣሎ",
         "could_not_load": "መስመራት ክምጽኡ ኣይተኻእለን",
-        "check_connection": "ርክብካ ኣረጋግጽ ደጊምካ ፈትን።"
+        "check_connection": "ርክብካ ኣረጋግጽ ደጊምካ ፈትን።",
+        "my_account": "ናተይ ሕሳብ",
+        "view_profile": "መገለጺ ርአ",
+        "example_from": "ንኣብነት፦ Addis Ababa",
+        "example_to": "ንኣብነት፦ Hawassa",
+        "swap": "መበገስን መዕለብን ቀያይር",
+        "passenger_label": "ተጓዓዝቲ",
+        "km": "{{n}} ኪ.ሜ"
     },
     "route": {
         "details_title": "ዝርዝር መስመር",
@@ -149,7 +178,18 @@
             "checking_seats": "ዘሎ መንበር እናረጋገጸ ኣሎ…",
             "not_enough_seats": "{{count}} መንበር ጥራይ ኣብዚ መገሻ ተሪፉ ኣሎ። ቁጽሪ ተጓዓዝቲ ኣንኪ ወይ ካልእ መገሻ ምረጽ።",
             "trip_not_configured": "እዚ መገሻ ክሳብ ሕጂ መንበር ኣይተዳለወሉን — እዚ ባዕልኻ ክትእርሞ ዘይትኽእል እዩ። በጃኹም ካልእ መገሻ ምረጹ ወይ ደገፍ ተወከሱ።",
-            "seat_check_failed": "ዘሎ መንበር ክረጋገጽ ኣይተኻእለን። ደጊምካ ፈትን።"
+            "seat_check_failed": "ዘሎ መንበር ክረጋገጽ ኣይተኻእለን። ደጊምካ ፈትን።",
+            "route_overview": "ሓፈሻዊ ትርኢት መስመር",
+            "terminal": "ተርሚናል",
+            "your_point": "መሳፈሪኹም",
+            "point": "ቦታ መሳፈሪ",
+            "loading": "መስመር ይጽዕን ኣሎ…",
+            "load_error": "መዕረፍታት ክጽዓኑ ኣይተኻእለን",
+            "choose": "ቦታ መሳፈሪ ምረጹ",
+            "select": "ቦታ መሳፈሪ ምረጹ",
+            "none": "ነዚ መስመር ቦታ መሳፈሪ የለን።",
+            "destination": "መዕለቢኹም (ዝተወሰነ)",
+            "other_trip": "ካልእ መገሻ ምረጹ"
         },
         "seats": {
             "title": "መንበርካ ምረጽ",
@@ -157,7 +197,12 @@
             "available": "ዝርከብ",
             "occupied": "ተታሒዙ",
             "selected_label": "ዝተመርጸ",
-            "confirm_seats": "መንበራት ኣረጋግጽ"
+            "confirm_seats": "መንበራት ኣረጋግጽ",
+            "need": "ንምምራጽ መንበር ጠውቑ ({{n}} የድሊ)",
+            "progress": "{{n}} ካብ {{total}} ተመሪጹ",
+            "loading": "ካርታ መንበራት ይጽዕን ኣሎ…",
+            "load_error": "መንበራት ክጽዓኑ ኣይተኻእለን",
+            "none": "ናይዚ መገሻ ሓበሬታ መንበር ገና የለን።"
         },
         "passengers": {
             "title": "ዝርዝር ተጓዓዝቲ",
@@ -170,7 +215,14 @@
             "invalid_phone": "ቅኑዕ ናይ ኢትዮጵያ ቁጽሪ ተሌፎን ኣእቱ",
             "required_field": "እዚ ቦታ ኣድላዪ እዩ",
             "kin_required": "ዝርዝር ቤተሰብ ኣድላዪ እዩ",
-            "continue": "ምዝገባ ግምግም"
+            "continue": "ምዝገባ ግምግም",
+            "emergency": "ናይ ህጹጽ ተጸዋዒ",
+            "same": "ምስ ተጓዓዛይ ሓደ",
+            "same_hint": "ስምን ተሌፎንን ተጓዓዛይ ይጥቀም ኣሎ። ካልእ ሰብ ንምጥቃም ኣብ ታሕቲ ኣመዓራርዩ።",
+            "use_same": "ናይ ተጓዓዛይ ተጠቐም",
+            "name_required": "ምሉእ ስም ተጓዓዛይ የድሊ።",
+            "kin_name_required": "ስም ናይ ህጹጽ ተጸዋዒ የድሊ።",
+            "kin_phone_invalid": "ንናይ ህጹጽ ተጸዋዒ ቅኑዕ ናይ ኢትዮጵያ ቁጽሪ ተሌፎን ኣእትዉ።"
         },
         "summary": {
             "title": "ጠቕላላ ትእዛዝ",
@@ -187,7 +239,17 @@
             "no_balance": "ዝጥቀመሉ ነጥቢ ሽልማት የለን",
             "create_booking": "ምዝገባ ፍጠር",
             "creating": "ምዝገባ እፍጥር ኣሎ…",
-            "proceed_to_payment": "ናብ ክፍሊት ቀጽል"
+            "proceed_to_payment": "ናብ ክፍሊት ቀጽል",
+            "check_seats": "ንነፍሲ ወከፍ ተጓዓዛይ መንበር ምረጹ። በጃኹም ተመሊስኩም ደጊምኩም ፈትኑ።",
+            "too_many_pending": "ድሮ 2 ዘይተኸፍሉ ምዝገባታት ኣለዉኹም። ሓድሽ ቅድሚ ምምዝጋብኩም ንሓደ ክፈሉ ወይ ሰርዙ።",
+            "trip_unavailable": "እዚ መገሻ ድሕሪ ሕጂ የለን። በጃኹም ተመሊስኩም ካልእ ምረጹ።",
+            "stops_invalid": "መሳፈሪ ወይ መውረዲ ቅኑዕ ኣይኮነን። በጃኹም ተመሊስኩም ደጊምኩም ምረጹ።",
+            "points_failed": "ነጥብታት ሽልማትኩም ክጥቀም ኣይተኻእለን። ብዘይ ቅናሽ ምምዝጋብ ፈትኑ።",
+            "phone_invalid": "ቁጽሪ ተሌፎን ናይ ሓደ ተጓዓዛይ ቅኑዕ ኣይኮነን። በጃኹም ተመሊስኩም ኣርሙዎ።",
+            "fare_by_point": "ዋጋኹም ኣብቲ ዝመረጽኩምዎ ቦታ መሳፈሪ ይምርኮስ።",
+            "fare_later": "ዋጋ ኣብ ዝቕጽል ደረጃ ይሕሰብ።",
+            "fare_shown": "ቅድሚ ምኽፋልኩም ትኽክለኛ መጠን ይርአ።",
+            "confirm_pay": "ኣረጋጊጽኩም ክፈሉ  ETB {{amount}}"
         },
         "payment": {
             "title": "ክፍሊት",
@@ -201,18 +263,53 @@
             "provider_disabled": "ናይ ኦንላይን ክፍሊት ግዚያዊ ኣይርከብን ኣሎ። ደሓር ደጊምካ ፈትን።",
             "provider_unavailable": "ኣቕራቢ ክፍሊት ሕጂ ክርከብ ኣይክኣለን። ደጊምካ ፈትን።",
             "provider_error": "ክፍሊት ብኣቕራቢ ተነጺጉ። ካልእ መንገዲ ፈትን።",
-            "idempotency_hint": "ክፈል ክልተ ጊዜ ምጥዋቕ ክልተ ጊዜ ኣይክፈልካን።"
+            "idempotency_hint": "ክፈል ክልተ ጊዜ ምጥዋቕ ክልተ ጊዜ ኣይክፈልካን።",
+            "total_due": "ጠቕላላ ዝኽፈል",
+            "account_a11y": "ቁጽሪ ተሌፎን ክፍሊት",
+            "popular": "ዝበዝሑ ዝመርጽዎ",
+            "method": "ክፍሊት ሞባይል",
+            "partner": {
+                "Telebirr": {
+                    "description": "ናይ ኢትዮ ቴሌኮም ገንዘብ ሞባይል",
+                    "instructions": "ናይ Telebirr ኣፕ ክፈቱ ወይ ኣብ ተሌፎንኩም ዝመጽእ ሕቶ ክፍሊት ርአዩ እሞ ኣረጋግጹ።"
+                },
+                "CBEBirr": {
+                    "description": "ንግዲ ባንክ ኢትዮጵያ",
+                    "instructions": "ናይ USSD መልእኽቲ ኣብ ተሌፎንኩም ክመጽእ እዩ። ተኸተልዎ እሞ PINኩም ኣእትዉ።"
+                },
+                "MPesa": {
+                    "description": "ናይ Safaricom M-Pesa",
+                    "instructions": "ኣብ ተሌፎንኩም ሕቶ ክፍሊት ክበጽሓኩም እዩ። ኣብ M-Pesa ዝርዝርኩም ኣጽድቕዎ።"
+                }
+            }
         },
         "waiting": {
             "title": "ምርግጋጽ ይጽበ ኣሎ",
             "message": "ምዝገባኻ ይስራሕ ኣሎ",
-            "please_wait": "በጃኹም ጽበዩ…"
+            "please_wait": "በጃኹም ጽበዩ…",
+            "leave_title": "ክፍሊት ይካየድ ኣሎ",
+            "leave_body": "ክፍሊትኩም ገና ይረጋገጽ ኣሎ። ሕጂ እንተወጺእኩም ደጊምኩም ቅድሚ ምኽፋል መገሻታተይ ርአዩ። ትወጹ ዶ?",
+            "stay": "ጽናሕ",
+            "leave": "ውጻእ",
+            "timed_out": "ግዜ ክፍሊት ሓሊፉ",
+            "failed": "ክፍሊት ኣይተዓወተን",
+            "failed_body": "ክፍሊት ኣይተወድአን። በጃኹም ደጊምኩም ፈትኑ።",
+            "timed_out_body": "ገና መረጋገጺ ኣይረኸብናን። ገንዘብ ካብ ሕሳብኩም እንተወጺኡ ደጊምኩም ቅድሚ ምኽፋል መገሻታተይ ርአዩ።",
+            "expires_in": "ኣብ ውሽጢ {{minutes}} ደቒቕ የብቅዕ",
+            "check_now": "ሕጂ ኣረጋግጽ",
+            "other_method": "ካልእ መንገዲ ፈትኑ"
         },
         "confirmation": {
             "title": "ምዝገባ ተረጋጊጹ!",
             "booking_id": "መለለዪ ምዝገባ: {{id}}",
             "view_ticket": "ትኬት ርአ",
-            "go_home": "ናብ መጀመርታ ተመለስ"
+            "go_home": "ናብ መጀመርታ ተመለስ",
+            "not_yet": "ገና ኣይተረጋገጸን",
+            "cancelled": "እዚ ምዝገባ ተሰሪዙ፡ ስለዚ ትኬት የለን።",
+            "unconfirmed": "ነዚ ምዝገባ ከነረጋግጾ ኣይከኣልናን። ቅድሚ ምስፋርኩም መገሻታተይ ርአዩ።",
+            "tickets_ready": "ትኬታትኩም ድሉዋት እዮም። ነፍሲ ወከፍ ተጓዓዛይ ኣብ ታሕቲ ናይ ገዛእ ርእሱ QR ኮድ ኣለዎ።",
+            "ticket_ready": "ትኬትኩም ድሉው እዩ። ንምስፋር QR ኮድ ኣርእዩ።",
+            "my_trips": "መገሻታተይ ርአ"
         },
         "date_picker": {
             "title": "ዕለትን ሰዓትን ምረጽ",
@@ -250,7 +347,25 @@
         "bus_location": "ቦታ ኣውቶቡስ",
         "load_more": "ተወሳኺ ኣምጽእ",
         "loading": "መገሻታት እናምጽአ ኣሎ…",
-        "could_not_load": "መገሻታት ክምጽኡ ኣይተኻእለን"
+        "could_not_load": "መገሻታት ክምጽኡ ኣይተኻእለን",
+        "complete_payment": "ክፍሊት ዛዝም",
+        "pay_within": "መንበርካ ንምዕቃብ ኣብ ውሽጢ {{minutes}} ደቒቕ ክፈል።",
+        "payment_pending": "ገና ኣይተኸፍለን። መናብርካ ንሓጺር ግዜ ተታሒዞም ኣለዉ።",
+        "hold_expired": "ግዜ ክፍሊት ሓሊፉ።",
+        "no_longer_payable": "ነዚ ምዝገባ ድሕሪ ሕጂ ምኽፋል ኣይከኣልን። በጃኻ ደጊምካ ሓዝ።",
+        "cancel_unpaid_note": "እዚ ምዝገባ ገና ኣይተኸፍለን፣ ስለዚ ዝምለስ ገንዘብ የለን። ሕጂ ክፍሊት ኣጽዲቕካ እንተኾንካ፣ ቅድሚ ምስራዝካ ክሳብ ዝውዳእ ተጸበ።",
+        "group_qr": "ንኹሉ ጉጅለኹም ሓደ QR ኮድ። ክትሳፈሩ ከለኹም ኣርእይዎ።",
+        "status": {
+            "Confirmed": "ተረጋጊጹ",
+            "CheckedIn": "ተሳፊሩ",
+            "Completed": "ተዛዚሙ",
+            "Pending": "ይጽበ ኣሎ",
+            "Cancelled": "ተሰሪዙ",
+            "NoShow": "ኣይተረኽቡን",
+            "Scheduled": "ተመዲቡ",
+            "InProgress": "ይጉዓዝ ኣሎ"
+        },
+        "separate_tickets": "🎫 ዝተፈላለዩ ትኬታት፦ {{n}}። ናይ ነፍሲ ወከፍ ተጓዓዛይ QR ንምርኣይ «ትኬት ርአ» ክፈቱ።"
     },
     "rewards": {
         "title": "ሽልማት",
@@ -275,14 +390,35 @@
         "how_referral": "ዓርክኻ ናይ መጀመርታ መገሹ ምስ ወድአ 50 ነጥቢ ርኸብ",
         "refer_title": "ዓርኪ ዓድም",
         "history_error": "ታሪኽ ክምጽእ ኣይተኻእለን",
-        "start_earning": "ንምጅማር ነጥብታት ናይ መጀመርታ መገሻኻ ወድእ!"
+        "start_earning": "ንምጅማር ነጥብታት ናይ መጀመርታ መገሻኻ ወድእ!",
+        "type": {
+            "Earn": "ዝተረኽበ",
+            "Redeem": "ዝተጠቐመ",
+            "Referral": "ዕድመ",
+            "RedeemReversal": "ዝተመልሰ ነጥቢ"
+        }
     },
     "notifications": {
         "title": "ምልክታታት",
         "mark_all_read": "ኩሉ ከም ዝተንበበ ግበር",
         "could_not_load": "ምልክታታት ክምጽኡ ኣይተኻእለን",
         "all_caught_up": "ሓድሽ ነገር የለን",
-        "empty_sub": "ክሳብ ሕጂ ምልክታ የለን። ብደሓን ተጓዓዝ!"
+        "empty_sub": "ክሳብ ሕጂ ምልክታ የለን። ብደሓን ተጓዓዝ!",
+        "channel": {
+            "InApp": "ኣብ ኣፕ",
+            "Sms": "ኤስኤምኤስ"
+        },
+        "event": {
+            "BookingConfirmed": "ምዝገባ ተረጋጊጹ",
+            "DriverAssigned": "መራሒ መኪና ተመዲቡ",
+            "BusEnRoute": "ኣውቶቡስ ኣብ መንገዲ",
+            "ArrivedAtPickup": "ኣውቶቡስ ኣብ መሳፈሪ በጺሑ",
+            "TripStarted": "መገሻ ተጀሚሩ",
+            "TripCompleted": "መገሻ ተዛዚሙ",
+            "RefundProcessed": "ምምላስ ገንዘብ ተፈጺሙ",
+            "PointsEarned": "ነጥቢ ተረኺቡ",
+            "Promotional": "ፍሉይ ዋጋታት"
+        }
     },
     "profile": {
         "title": "መገለጺ",
@@ -335,7 +471,16 @@
         "pin_wrong": "ህሉው PIN ጌጋ እዩ። ደጊምካ ፈትን።",
         "terms_conditions": "ውዕልን ኩነታትን",
         "terms_conditions_sub": "ውዕልናን ፖሊሲ ውልቃውነትናን ርአ",
-        "language_sync_error": "ቅየራ ቋንቋ ናብ ሕሳብካ ክዕቀብ ኣይተኻእለን — ምልክታ SMS ንግዚኡ ብዝሓለፈ ቋንቋ ክመጽእ ይኽእል። መተግበሪ ሕጂ ብሓድሽ ቋንቋኻ ይሰርሕ ኣሎ።"
+        "language_sync_error": "ቅየራ ቋንቋ ናብ ሕሳብካ ክዕቀብ ኣይተኻእለን — ምልክታ SMS ንግዚኡ ብዝሓለፈ ቋንቋ ክመጽእ ይኽእል። መተግበሪ ሕጂ ብሓድሽ ቋንቋኻ ይሰርሕ ኣሎ።",
+        "in_discounts": "≈ ETB {{amount}} ቅናሽ",
+        "referral_stats": "ዝተዓደሙ ኣዕሩኽ፦ {{friends}} · ዝተረኽበ ነጥቢ፦ {{points}}",
+        "referral_share": "ኣብ ኣድራሽ ተጸንበሩኒ፡ ናይ ኢትዮጵያ ናይ ከተማታት ኣውቶቡስ መመዝገቢ ኣፕ! ኮደይ {{code}} ተጠቒምኩም ተወሳኺ ነጥቢ ርኸቡ። {{link}}",
+        "no_prefs": "ገና ምርጫታት የለን",
+        "no_prefs_sub": "ቅጥዕታት መፍለጥኹም ምስ ተዳለወ ኣብዚ ክርአ እዩ።",
+        "privacy": "ፖሊሲ ውልቃውነት",
+        "privacy_sub": "ሓበሬታኹም ብኸመይ ከም እንሕዝ",
+        "pin_enter": "6 ቁጽሪ ዘለዎ PIN ኣእትዉ።",
+        "pin_length": "PIN 6 ቁጽሪ ክኸውን ኣለዎ።"
     },
     "errors": {
         "generic": "ገለ ጌጋ ተፈጢሩ። ደጊምካ ፈትን።",
@@ -343,6 +488,137 @@
         "unauthorized": "ንምቕጻል በጃኹም እተዉ።",
         "not_found": "ኣይተረኽበን።",
         "server": "ጌጋ ሰርቨር። ደሓር ደጊምካ ፈትን።",
-        "validation": "በጃኹም ዝኣተኹምዎ ኣረጋግጹ።"
+        "validation": "በጃኹም ዝኣተኹምዎ ኣረጋግጹ።",
+        "crash_body": "እቲ ኣፕ ዘይተጸበናዮ ጌጋ ኣጋጢምዎ። ብባዕሉ ጸብጻብ ተላኢኹ።"
+    },
+    "sos": {
+        "title": "ህጹጽ ኩነታት",
+        "note": "ኣድራሽ ብቐጥታ ኣይሕበርን እዩ። ንመን ከም እትረኽቡ ምረጹ።",
+        "call_police": "ፖሊስ",
+        "call_ambulance": "ኣምቡላንስ (ኣዲስ ኣበባ)",
+        "call_driver": "ሹፌር",
+        "share_trip": "ጉዕዞይን ዘለኹዎ ቦታን ኣካፍል",
+        "share_message": "ካብ {{from}} ናብ {{to}} ዝኸይድ ናይ ኣድራሽ ኣውቶቡስ ኣለኹ።"
+    },
+    "time": {
+        "m": "{{m}} ደቒቕ",
+        "h": "{{h}} ሰዓት",
+        "hm": "{{h}} ሰዓት {{m}} ደቒቕ",
+        "just_now": "ሕጂ",
+        "minutes_ago": "ቅድሚ {{m}} ደቒቕ",
+        "hours_ago": "ቅድሚ {{h}} ሰዓት",
+        "days_ago": "ቅድሚ {{d}} መዓልቲ",
+        "yesterday": "ትማሊ"
+    },
+    "tabs": {
+        "home": "መበገሲ",
+        "trips": "መገሻታት"
+    },
+    "results": {
+        "earliest": "ቀዳማይ ዝብገስ",
+        "cheapest": "ዝሓሰረ",
+        "most_seats": "ብዙሕ መንበር",
+        "finding": "መገሻታት ይደሊ ኣሎ…",
+        "none": "ዝመጽእ መገሻ ኣይተረኽበን",
+        "none_sub": "ካልእ ዕለት ፈትኑ ወይ ካብ መበገሲ ገጽ መስመር ምረጹ",
+        "change_search": "ምድላይ ቀይር",
+        "found": "ዝተረኽቡ መገሻታት፦ {{n}}",
+        "from_time": "ካብ {{time}} ጀሚሩ",
+        "earlier": "ኣብቲ መዓልቲ ኣቐዲሙ",
+        "none_from_time": "ካብ {{time}} ንደሓር መገሻ የለን። እዚኦም ኣብቲ መዓልቲ ኣቐዲሞም ይብገሱ።",
+        "price_from": "ካብ",
+        "per_seat": "/ መንበር",
+        "price": "ዋጋ",
+        "at_booking": "ክትምዝገቡ ከለኹም",
+        "sold_out": "ተሸይጡ ተወዲኡ",
+        "few_left": "ዝተረፉ መንበራት፦ {{n}} — ቀልጢፍኩም መዝግቡ!",
+        "seats_available": "መንበራት ኣለዉ",
+        "trip_at": "ብ{{time}} ዝብገስ መገሻ"
+    },
+    "ticket": {
+        "official": "ወግዓዊ ቅብሊት መገሻ",
+        "confirmed": "ምዝገባ ተረጋጊጹ",
+        "purchased": "ዝተዓደገሉ",
+        "own_pass": "ናይዚ ተጓዓዛይ ናይ ገዛእ ርእሱ መሳፈሪ ፓስ። ክትሳፈሩ ከለኹም ኣርእይዎ።",
+        "show_driver": "ነዚ ንመራሒ መኪና ኣርእዩ",
+        "qr_pending": "QR ኮድ ገና ድሉው ኣይኮነን",
+        "qr_pending_sub": "ንምሕዳስ ንታሕቲ ስሓቡ፡ ወይ ድሕሪ ቁሩብ መገሻታተይ ርአዩ።",
+        "trip_details": "ዝርዝር መገሻ",
+        "departure_ethiopian": "መበገሲ (ኣቆጻጽራ ኢትዮጵያ)",
+        "fare": "ዝርዝር ዋጋ",
+        "group_total": "ድምር ጉጅለ",
+        "fare_label": "ዋጋ",
+        "rewards_discount": "ቅናሽ ሽልማት",
+        "total_paid": "ጠቕላላ ዝተኸፍለ",
+        "paid_together": "ብሓደ ክፍሊት ብሓባር ዝተኸፍለ",
+        "payment": "ክፍሊት",
+        "method": "መንገዲ",
+        "status": "ኩነታት",
+        "footer": "ናይ {{name}} ወግዓዊ ቅብሊት መገሻ ኣድራሽ።",
+        "footer_show": "ክትሳፈሩ ከለኹም ነዚ QR ኮድ ወይ መወከሲ ቁጽሪ ኣርእዩ።",
+        "save_image": "ከም ስእሊ ዓቅብ",
+        "save_pdf": "ከም PDF ዓቅብ",
+        "image_failed": "ስእሊ ትኬት ክዕቀብ ኣይተኻእለን። በጃኹም ደጊምኩም ፈትኑ።",
+        "pdf_failed": "PDF ክፍጠር ኣይተኻእለን። በጃኹም ደጊምኩም ፈትኑ።",
+        "load_error": "ትኬት ክጽዓን ኣይተኻእለን",
+        "assigned_driver": "ዝተመደበ መራሒ መኪና",
+        "driver_trips": "መገሻታት፦ {{n}}",
+        "call": "ደውል",
+        "bus": "ኣውቶቡስ",
+        "track_live": "ኣውቶቡሰይ ተኸታተል (ብቐጥታ)"
+    },
+    "cancel": {
+        "refund_started": "ምምላስ ETB {{amount}} ተጀሚሩ። ኣብ ውሽጢ 3–5 መዓልታት ስራሕ ክበጽሕ እዩ።",
+        "no_refund": "ምዝገባኹም ተሰሪዙ። ብመሰረት ፖሊሲ ስረዛ ምምላስ ገንዘብ የለን።",
+        "load_error": "ዝርዝር ስረዛ ክጽዓን ኣይተኻእለን",
+        "policy": "ፖሊሲ ስረዛ",
+        "too_late": "እዚ ምዝገባ ድሕሪ ሕጂ ክስረዝ ኣይክእልን። ኣውቶቡስ ክብገስ ቀሪቡ ወይ ተበጊሱ።",
+        "you_paid": "ዝኸፈልኩምዎ",
+        "refund": "ተመላሲ",
+        "refund_pct": "ተመላሲ %",
+        "refund_note": "ተመላሲ ገንዘብ ኣብ ውሽጢ 3–5 መዓልታት ስራሕ ናብቲ ዝኸፈልኩምሉ መንገዲ ይምለስ።",
+        "passengers": "ዝስረዙ ተጓዓዝቲ",
+        "understand": "ፖሊሲ ምምላስ ገንዘብ ተረዲአ፡ ነዚ ምዝገባ ክስርዞ እደሊ።",
+        "confirm": "ስረዛ ኣረጋግጽ",
+        "keep": "ምዝገባይ ይጽናሕ"
+    },
+    "review": {
+        "already": "ድሮ ተገምጊሙ",
+        "already_sub": "ነዚ መገሻ ድሮ ገምጊምኩምዎ ኣለኹም።",
+        "thanks": "የቐንየልና!",
+        "thanks_sub": "ርእይቶኹም ኣድራሽ ንኹሎም ተጓዓዝቲ ንምምሕያሽ ይሕግዘና።",
+        "title": "መገሻኹም ገምግሙ",
+        "your_driver": "መራሒ መኪናኹም",
+        "question": "ተመክሮኹም ከመይ ነበረ?",
+        "stars_a11y": "ከዋኽብቲ፦ {{n}}",
+        "star_1": "ሕማቕ",
+        "star_2": "ትሕቲ ማእከላይ",
+        "star_3": "ማእከላይ",
+        "star_4": "ጽቡቕ",
+        "star_5": "ብጣዕሚ ጽቡቕ",
+        "comment": "ብዛዕባ ተመክሮኹም ንገሩና",
+        "optional": "(ኣማራጺ)",
+        "placeholder": "ሓሳብኩም ኣካፍሉና…",
+        "chip_1": "ምቹእ መገሻ",
+        "chip_2": "ሞያዊ መራሒ መኪና",
+        "chip_3": "ጽሩይ ኣውቶቡስ",
+        "chip_4": "ብግዜኡ",
+        "chip_5": "ጽቡቕ መስመር",
+        "submit": "ገምጋም ስደድ",
+        "skip": "ንሕጂ ሕለፍ"
+    },
+    "tracking": {
+        "reconnecting": "ደጊሙ ይራኸብ ኣሎ…",
+        "lost": "ርክብ ተቛሪጹ",
+        "reconnect": "ደጊምካ ተራኸብ",
+        "arriving_in": "ናብ መሳፈሪኹም ዝበጽሕ ድሕሪ",
+        "minutes": "{{n}} ደቒቕ",
+        "showing": "ናይ ቀረባ ግዜ ቦታ ኣውቶቡስ",
+        "waiting": "ሓበሬታ ቦታ ይጽበ ኣሎ…",
+        "next_stop": "ዝቕጽል መዕረፊ፦ {{stop}}",
+        "no_map": "ቀጥታ ካርታ የለን",
+        "no_map_sub": "ግዜ መብጽሕን ኩነታትን ኣብ ታሕቲ ክትርእዩ ትኽእሉ።",
+        "live": "ቀጥታ",
+        "connecting": "ምስ ኣውቶቡስ ይራኸብ ኣሎ…"
     }
 }

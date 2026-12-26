@@ -1,4 +1,4 @@
-﻿// app/(tabs)/booking/passengers.tsx
+// app/(tabs)/booking/passengers.tsx
 // Collect each passenger's full name + phone. The emergency contact defaults to
 // the same person (collapsed) and can be expanded and overridden if needed.
 
@@ -19,6 +19,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Colors, Spacing, BorderRadius, Shadow } from '@/constants';
 import { useBookingFlowStore } from '@/features/passenger-booking/store/bookingFlowStore';
 import { bookingService } from '@/features/passenger-booking/services/bookingService';
+import { ARROWS, LTR } from '@/lib/rtl';
+import { useBackTo } from '@/hooks/useBackTo';
 import { formatLocalPhone, sanitizeLocalPhone } from '@/lib/phone';
 import type { PassengerDetailDTO } from '@/features/passenger-booking/dtos/bookingDtos';
 
@@ -34,7 +36,7 @@ function PhoneField({
     editable?: boolean;
 }) {
     return (
-        <View style={styles.phoneRow}>
+        <View style={[styles.phoneRow, LTR]}>
             <View style={styles.prefixBox}>
                 <Text style={styles.prefixFlag}>🇪🇹</Text>
                 <Text style={styles.prefixText}>+251</Text>
@@ -106,12 +108,12 @@ function PassengerCard({
             {/* Emergency contact — collapsed, mirrors the passenger by default */}
             <Pressable style={styles.kinHeader} onPress={onToggleExpand}>
                 <View style={{ flex: 1 }}>
-                    <Text style={styles.kinHeaderText}>🆘 Emergency contact</Text>
+                    <Text style={styles.kinHeaderText}>🆘 {t('booking.passengers.emergency')}</Text>
                     {!expanded && (
                         <Text style={styles.kinSubtitle}>
                             {kinCustom
                                 ? `${data.nextOfKinName || '—'} · +251 ${formatLocalPhone(data.nextOfKinPhone)}`
-                                : 'Same as passenger'}
+                                : t('booking.passengers.same')}
                         </Text>
                     )}
                 </View>
@@ -122,8 +124,7 @@ function PassengerCard({
                 <View style={styles.kinBody}>
                     {!kinCustom && (
                         <Text style={styles.kinHint}>
-                            Using the passenger&apos;s name and phone. Edit below to use a
-                            different contact.
+                            {t('booking.passengers.same_hint')}
                         </Text>
                     )}
 
@@ -150,7 +151,7 @@ function PassengerCard({
 
                     {kinCustom && (
                         <Pressable style={styles.resetKin} onPress={onResetKin}>
-                            <Text style={styles.resetKinText}>↺ Use same as passenger</Text>
+                            <Text style={styles.resetKinText}>↺ {t('booking.passengers.use_same')}</Text>
                         </Pressable>
                     )}
                 </View>
@@ -163,7 +164,16 @@ function PassengerCard({
 
 // ─── Screen ───────────────────────────────────────────────────────────────────
 
+// Tab screens stay mounted between bookings, so remount the form whenever a new
+// booking starts or the number of seats changes.
 export default function PassengersScreen() {
+    const flowId    = useBookingFlowStore((s) => s.flowId);
+    const seatCount = useBookingFlowStore((s) => s.selectedSeats.length);
+    return <PassengersForm key={`${flowId}:${seatCount}`} />;
+}
+
+function PassengersForm() {
+    const goBack = useBackTo(() => router.navigate('/(tabs)/booking/pickup'));
     const { t } = useTranslation();
     const { selectedSeats, passengerDetails, setPassengers } = useBookingFlowStore();
 
@@ -264,8 +274,8 @@ export default function PassengersScreen() {
             >
                 {/* Header */}
                 <View style={styles.header}>
-                    <Pressable onPress={() => router.back()} style={styles.backBtn}>
-                        <Text style={styles.backText}>←</Text>
+                    <Pressable onPress={goBack} style={styles.backBtn}>
+                        <Text style={styles.backText}>{ARROWS.back}</Text>
                     </Pressable>
                     <Text style={styles.title}>{t('booking.passengers.title')}</Text>
                 </View>

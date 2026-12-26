@@ -21,7 +21,25 @@
         "skip": "Darbuu",
         "continue": "Itti fufuu",
         "edit": "Gulaali",
-        "share": "Qooduu"
+        "share": "Qooduu",
+        "passenger_n": "Imaltuu {{n}}",
+        "passenger_of": "Imaltuu {{n}} / {{total}}",
+        "passengers_n": "Imaltoota: {{n}}",
+        "seats_n": "Teessoo: {{n}}",
+        "seat": "Teessoo",
+        "departure": "Ka'umsa",
+        "arrival_est": "Geessisa (tilmaama)",
+        "driver": "Konkolaachisaa",
+        "vehicle": "Konkolaataa",
+        "pickup_point": "Bakka itti yaabbatan",
+        "dropoff": "Bakka bu'umsaa",
+        "boarding": "Yaabbannaa",
+        "origin": "Ka'umsa",
+        "destination": "Gahumsa",
+        "booking_ref": "Lakkoofsa eeyyamaa",
+        "ref": "Lakk.",
+        "delete": "Haqi",
+        "reward_points": "Qabxii {{n}}"
     },
     "auth": {
         "splash": {
@@ -36,7 +54,7 @@
         },
         "agreement": {
             "title": "Seeraa fi Iccitii",
-            "passenger_title": "Waliigaltee Konkolaataa",
+            "passenger_title": "Waliigaltee Imaltootaa",
             "updated_title": "Seerota Haaromfaman",
             "subtitle": "Itti fufuun dura seeroota keenya dubbiifi fudhaa",
             "terms_label": "Seera Tajaajilaaf",
@@ -49,7 +67,8 @@
             "error_title": "Waliigaltee fe'uun hin danda'amne",
             "error_body": "Walqunnamtii kee mirkaneessii irra deebi'i yaali.",
             "update_banner": "Seeroonni keenya haaromfameera — itti fufuuf dubbiifi fudhaa",
-            "accept_error": "Fudhannaan kee galmaa'uu hin dandeenye. Irra deebi'i yaali."
+            "accept_error": "Fudhannaan kee galmaa'uu hin dandeenye. Irra deebi'i yaali.",
+            "version": "Maxxansa {{version}} · {{date}} irraa eegalee"
         },
         "phone": {
             "title": "Lakkoofsa bilbilaa kee galchi",
@@ -58,7 +77,8 @@
             "send_otp": "Koodii Ergi",
             "sending": "Ergamaa jira…",
             "invalid_phone": "Lakkoofsa bilbilaa Itoophiyaa sirrii galchi",
-            "terms": "Itti fuufuun seeraafi iccitii keenya walii galtee"
+            "terms": "Itti fuufuun seeraafi iccitii keenya walii galtee",
+            "accepted": "Kan fudhatamu: {{formats}}"
         },
         "otp": {
             "title": "Koodii mirkaneessaa galchi",
@@ -70,7 +90,8 @@
             "verifying": "Mirkanaa'amaa jira…",
             "verified": "✓ Mirkanaa'e! Darbamaa jira…",
             "invalid_otp": "Koodiin sirrii miti. Irra deebi'i yaali.",
-            "expired_otp": "Koodiin dhumate. Haaraa gaafadhu."
+            "expired_otp": "Koodiin dhumate. Haaraa gaafadhu.",
+            "phone_missing": "Lakkoofsi bilbilaa hin jiru. Maaloo duubatti deebi'aa koodii haaraa gaafadhaa."
         },
         "setup": {
             "title": "Maqaa kee maaliif bilbiloofna?",
@@ -101,7 +122,8 @@
             "use_otp": "Bakka kanatti OTP fayyadami",
             "sending": "Koodii ergamaa jira…",
             "switch_account": "Herrega biraa fayyadami",
-            "switch_account_full": "Herrega biraan seeni"
+            "switch_account_full": "Herrega biraan seeni",
+            "attempts_left": "Yaalii hafe: {{n}}"
         }
     },
     "home": {
@@ -114,7 +136,7 @@
         "to": "MAGAALA GALMEE",
         "date": "GUYYAA",
         "date_time": "GUYYAA FI YEROO",
-        "passengers": "KONKOLAATAA",
+        "passengers": "IMALTOOTA",
         "passengers_min_error": "Xiqqaa nama 1 barbaachisaa",
         "passengers_max_error": "Galmee tokkoof hedduun namaa 6 qofa. Teessoo dabalataa barbaaddaa? Warra hafeef irra deebi'ii galmaa'aa.",
         "search_trips": "Imala Barbaadi",
@@ -128,7 +150,14 @@
         "search_results_title": "Karaalee Jiran",
         "loading_routes": "Karaaleen fe'amaa jira",
         "could_not_load": "Karaalee fe'uun hin danda'amne",
-        "check_connection": "Walqunnamtii kee mirkaneessii irra deebi'i yaali."
+        "check_connection": "Walqunnamtii kee mirkaneessii irra deebi'i yaali.",
+        "my_account": "Herrega koo",
+        "view_profile": "Piroofaayilii ilaali",
+        "example_from": "fkn. Addis Ababa",
+        "example_to": "fkn. Hawassa",
+        "swap": "Ka'umsaa fi gahumsa wal jijjiiri",
+        "passenger_label": "imaltoota",
+        "km": "Km {{n}}"
     },
     "route": {
         "details_title": "Bal'ina Karaa",
@@ -149,7 +178,18 @@
             "checking_seats": "Jiraachuu teessoo ilaaluu irra jira…",
             "not_enough_seats": "Imala kana irratti teessoo {{count}} qofa hafe. Lakkoofsa imaltootaa hir'isi yookaan imala biraa filadhu.",
             "trip_not_configured": "Imalli kun hanga ammaatti teessoo hin qabu — kun wanti ati sirreessuu dandeessu miti. Maaloo imala biraa filadhu yookaan deeggarsa qunnamaa.",
-            "seat_check_failed": "Jiraachuu teessoo mirkaneessuu hin dandeenye. Maaloo irra deebi'ii yaali."
+            "seat_check_failed": "Jiraachuu teessoo mirkaneessuu hin dandeenye. Maaloo irra deebi'ii yaali.",
+            "route_overview": "Ilaalcha karaa",
+            "terminal": "Buufata",
+            "your_point": "Bakka ati itti yaabbattu",
+            "point": "Bakka itti yaabbatan",
+            "loading": "Karaan fe'amaa jira…",
+            "load_error": "Buufatawwan fe'uun hin danda'amne",
+            "choose": "Bakka itti yaabbattan filadhaa",
+            "select": "Bakka itti yaabbattan filadhaa",
+            "none": "Karaa kanaaf bakki itti yaabbatan hin jiru.",
+            "destination": "Gahumsa keessan (dhaabbataa)",
+            "other_trip": "Imala biraa filadhaa"
         },
         "seats": {
             "title": "Teessoo Kee Filadhu",
@@ -157,7 +197,12 @@
             "available": "Jira",
             "occupied": "Qabame",
             "selected_label": "Filatame",
-            "confirm_seats": "Teessoolee Mirkaneessi"
+            "confirm_seats": "Teessoolee Mirkaneessi",
+            "need": "Filachuuf teessoo tuqi ({{n}} barbaachisa)",
+            "progress": "{{n}} / {{total}} filatame",
+            "loading": "Kaartaan teessoo fe'amaa jira…",
+            "load_error": "Teessoo fe'uun hin danda'amne",
+            "none": "Odeeffannoon teessoo imala kanaa hin jiru."
         },
         "passengers": {
             "title": "Bal'ina Konkolaataa",
@@ -170,7 +215,14 @@
             "invalid_phone": "Lakkoofsa bilbilaa Itoophiyaa sirrii galchi",
             "required_field": "Dirreen kun barbaachisaadha",
             "kin_required": "Odeeffannoo firaa barbaachisaadha",
-            "continue": "Eeyyama ilaali"
+            "continue": "Eeyyama ilaali",
+            "emergency": "Qunnamtii balaa tasaa",
+            "same": "Imaltuu wajjin tokko",
+            "same_hint": "Maqaa fi bilbila imaltuutu fayyadamame. Nama biraa fayyadamuuf gadi gulaalaa.",
+            "use_same": "Kan imaltuu fayyadami",
+            "name_required": "Maqaan guutuu imaltuu barbaachisaadha.",
+            "kin_name_required": "Maqaan qunnamtii balaa tasaa barbaachisaadha.",
+            "kin_phone_invalid": "Qunnamtii balaa tasaatiif lakkoofsa bilbilaa Itoophiyaa sirrii galchaa."
         },
         "summary": {
             "title": "Waliigala Ajajaa",
@@ -187,7 +239,17 @@
             "no_balance": "Qabxiin fayyadamuu danda'amu hin jiru",
             "create_booking": "Eeyyama Uumi",
             "creating": "Eeyyamni uumamaa jira…",
-            "proceed_to_payment": "Gara Kaffaltiitti Itti Fufi"
+            "proceed_to_payment": "Gara Kaffaltiitti Itti Fufi",
+            "check_seats": "Imaltuu hundaaf teessoo filadhaa. Maaloo duubatti deebi'aa irra deebi'aa yaalaa.",
+            "too_many_pending": "Eeyyama hin kaffalamne 2 qabdu. Haaraa uumuu dura isaan keessaa tokko kaffalaa yookaan haqaa.",
+            "trip_unavailable": "Imalli kun kana booda hin jiru. Maaloo duubatti deebi'aa kan biraa filadhaa.",
+            "stops_invalid": "Bakki yaabbannaa yookaan bu'umsaa sirrii miti. Maaloo duubatti deebi'aa irra deebi'aa filadhaa.",
+            "points_failed": "Qabxii badhaasaa keessan fayyadamuun hin danda'amne. Hir'ina malee qabachuu yaalaa.",
+            "phone_invalid": "Lakkoofsi bilbilaa imaltuu tokkoo sirrii miti. Maaloo duubatti deebi'aa sirreessaa.",
+            "fare_by_point": "Gatiin keessan bakka yaabbannaa filattan irratti hundaa'a.",
+            "fare_later": "Gatiin sadarkaa itti aanutti herregama.",
+            "fare_shown": "Hammi sirriin kaffaluu keessan dura ni mul'ata.",
+            "confirm_pay": "Mirkaneessii kaffali  ETB {{amount}}"
         },
         "payment": {
             "title": "Kaffaltii",
@@ -201,18 +263,53 @@
             "provider_disabled": "Kaffaltiin online yeroof hin argamu. Booda irra deebi'i yaali.",
             "provider_unavailable": "Kennaaa kaffaltii amma hin dhaqqabamne. Irra deebi'i yaali.",
             "provider_error": "Kaffaltiin kennaan didame. Mala biraa yaali.",
-            "idempotency_hint": "Lammaffaa tuquun lammaffaa si kaffalchiisu."
+            "idempotency_hint": "Lammaffaa tuquun lammaffaa si kaffalchiisu.",
+            "total_due": "Waliigala kaffalamuu qabu",
+            "account_a11y": "Lakkoofsa bilbilaa kaffaltii",
+            "popular": "Kan baay'ee filatamu",
+            "method": "Kaffaltii moobaayilaa",
+            "partner": {
+                "Telebirr": {
+                    "description": "Maallaqa moobaayilaa Ethio Telecom",
+                    "instructions": "Appii Telebirr banaa yookaan gaaffii kaffaltii bilbila keessan irratti dhufu ilaalaatii mirkaneessaa."
+                },
+                "CBEBirr": {
+                    "description": "Baankii Daldala Itoophiyaa",
+                    "instructions": "Ergaan USSD bilbila keessan irratti ni mul'ata. Hordofaatii PIN keessan galchaa."
+                },
+                "MPesa": {
+                    "description": "M-Pesa Safaricom",
+                    "instructions": "Gaaffiin kaffaltii bilbila keessan irra ni gaha. Baafata M-Pesa keessatti mirkaneessaa."
+                }
+            }
         },
         "waiting": {
             "title": "Mirkaneessaa Eegaa Jira",
             "message": "Eeyyamni kee hojjetamaa jira",
-            "please_wait": "Maaloo eegi…"
+            "please_wait": "Maaloo eegi…",
+            "leave_title": "Kaffaltiin adeemsa irra jira",
+            "leave_body": "Kaffaltiin keessan ammallee mirkanaa'aa jira. Yoo amma baatan, irra deebi'aa kaffaluu dura Imala Koo ilaalaa. Baatuu?",
+            "stay": "Turi",
+            "leave": "Ba'i",
+            "timed_out": "Yeroon kaffaltii darbe",
+            "failed": "Kaffaltiin hin milkoofne",
+            "failed_body": "Kaffaltiin hin xumuramne. Maaloo irra deebi'aa yaalaa.",
+            "timed_out_body": "Ammallee mirkaneessa hin arganne. Yoo maallaqni herrega keessan irraa ba'e, irra deebi'aa kaffaluu dura Imala Koo ilaalaa.",
+            "expires_in": "Daqiiqaa {{minutes}} keessatti dhumata",
+            "check_now": "Amma ilaali",
+            "other_method": "Mala biraa yaalaa"
         },
         "confirmation": {
             "title": "Eeyyamni Mirkanaaye!",
             "booking_id": "ID Eeyyamaa: {{id}}",
             "view_ticket": "Tikeettii Ilaali",
-            "go_home": "Gara Mana Deebi'i"
+            "go_home": "Gara Mana Deebi'i",
+            "not_yet": "Ammallee hin mirkanoofne",
+            "cancelled": "Eeyyamni kun haqameera, kanaaf tikeettiin hin jiru.",
+            "unconfirmed": "Eeyyama kana mirkaneessuu hin dandeenye. Yaabbachuu dura Imala Koo ilaalaa.",
+            "tickets_ready": "Tikeettiin keessan qophaa'eera. Imaltuun hundi koodii QR mataa isaa gaditti qaba.",
+            "ticket_ready": "Tikeettiin keessan qophaa'eera. Yaabbachuuf koodii QR agarsiisaa.",
+            "my_trips": "Imala Koo ilaali"
         },
         "date_picker": {
             "title": "Guyyaa fi Yeroo Filadhu",
@@ -250,7 +347,25 @@
         "bus_location": "Iddoo Basii",
         "load_more": "Dabalataa Baasuu",
         "loading": "Imaltoonni fe'amaa jira…",
-        "could_not_load": "Imaltoonni fe'uun hin danda'amne"
+        "could_not_load": "Imaltoonni fe'uun hin danda'amne",
+        "complete_payment": "Kaffaltii xumuri",
+        "pay_within": "Teessoo kee tursiisuuf daqiiqaa {{minutes}} keessatti kafali.",
+        "payment_pending": "Ammallee hin kaffalamne. Teessoon kee yeroo gabaabaaf qabameera.",
+        "hold_expired": "Yeroon kaffaltii darbeera.",
+        "no_longer_payable": "Eeyyama kanaaf kana booda kaffaluun hin danda'amu. Maaloo irra deebi'ii qabadhu.",
+        "cancel_unpaid_note": "Eeyyamni kun ammallee hin kaffalamne, kanaaf maallaqni deebi'u hin jiru. Amma kaffaltii mirkaneessite yoo ta'e, osoo hin haqin dura hanga xumuramutti eegi.",
+        "group_qr": "Koodii QR tokko garee keessan hundaaf. Yeroo yaabbattan agarsiisaa.",
+        "status": {
+            "Confirmed": "Mirkanaa'eera",
+            "CheckedIn": "Yaabbateera",
+            "Completed": "Xumurameera",
+            "Pending": "Eegaa jira",
+            "Cancelled": "Haqameera",
+            "NoShow": "Hin argamne",
+            "Scheduled": "Sagantaa keessa jira",
+            "InProgress": "Adeemsa irra jira"
+        },
+        "separate_tickets": "🎫 Tikeettii adda addaa: {{n}}. QR imaltuu tokkoon tokkoo argachuuf \"Tikeettii Ilaali\" banaa."
     },
     "rewards": {
         "title": "Badhaasota",
@@ -275,14 +390,35 @@
         "how_referral": "Yoo hiriyaan kee imala jalqabaa fudhate qabxii 50 argadhu",
         "refer_title": "Hiriyaa Afeeraa",
         "history_error": "Seenaa fe'uun hin danda'amne",
-        "start_earning": "Qabxii argachuuf imala jalqabaa kee xumurii!"
+        "start_earning": "Qabxii argachuuf imala jalqabaa kee xumurii!",
+        "type": {
+            "Earn": "Argame",
+            "Redeem": "Fayyadame",
+            "Referral": "Afeerraa",
+            "RedeemReversal": "Qabxii deebi'e"
+        }
     },
     "notifications": {
         "title": "Beeksisa",
         "mark_all_read": "Hunda Dubbifame Godhuu",
         "could_not_load": "Beeksisni fe'uun hin danda'amne",
         "all_caught_up": "Hundi ni haaromfame",
-        "empty_sub": "Hanga ammaa beeksisi hin jiru. Imala nagayaa!"
+        "empty_sub": "Hanga ammaa beeksisi hin jiru. Imala nagayaa!",
+        "channel": {
+            "InApp": "Appii keessa",
+            "Sms": "SMS"
+        },
+        "event": {
+            "BookingConfirmed": "Eeyyamni mirkanaa'e",
+            "DriverAssigned": "Konkolaachisaan ramadame",
+            "BusEnRoute": "Atoobisiin karaa irra jira",
+            "ArrivedAtPickup": "Atoobisiin bakka yaabbannaa gahe",
+            "TripStarted": "Imalli eegale",
+            "TripCompleted": "Imalli xumurame",
+            "RefundProcessed": "Deebiin raawwatame",
+            "PointsEarned": "Qabxiin argame",
+            "Promotional": "Dhiyeessii addaa"
+        }
     },
     "profile": {
         "title": "Profaayilii",
@@ -335,7 +471,16 @@
         "pin_wrong": "PIN ammaa sirrii miti. Irra deebi'i yaali.",
         "terms_conditions": "Seeraa fi Iccitii",
         "terms_conditions_sub": "Seerota keenya fi iccitii dhuunfaa dubbiifadhu",
-        "language_sync_error": "Filannoo afaan kee giddu-galeessa keetti olkaa'uu hin dandeenye — beeksisonni SMS hanga kun sirraa'utti afaan duraanii tiin dhufuu danda'u. Appiin ammaan tana afaan haaraa keetiin hojjechaa jira."
+        "language_sync_error": "Filannoo afaan kee giddu-galeessa keetti olkaa'uu hin dandeenye — beeksisonni SMS hanga kun sirraa'utti afaan duraanii tiin dhufuu danda'u. Appiin ammaan tana afaan haaraa keetiin hojjechaa jira.",
+        "in_discounts": "≈ hir'ina ETB {{amount}}",
+        "referral_stats": "Hiriyoota afeeraman: {{friends}} · Qabxii argame: {{points}}",
+        "referral_share": "Adrash irratti na waliin ta'aa, appii tikeettii atoobisii magaalota Itoophiyaa! Koodii koo {{code}} fayyadamaatii qabxii dabalataa argadhaa. {{link}}",
+        "no_prefs": "Filannoon ammallee hin jiru",
+        "no_prefs_sub": "Qindaa'inni beeksisaa keessan yeroo qophaa'u asitti mul'ata.",
+        "privacy": "Imaammata Iccitii",
+        "privacy_sub": "Akkaataa odeeffannoo keessan itti qabnu",
+        "pin_enter": "PIN lakkoofsa 6 galchaa.",
+        "pin_length": "PIN lakkoofsa 6 ta'uu qaba."
     },
     "errors": {
         "generic": "Wanti tokko dogoggore. Irra deebi'i yaali.",
@@ -343,6 +488,137 @@
         "unauthorized": "Itti fuuuuf maaloo seeni.",
         "not_found": "Hin argamne.",
         "server": "Dogoggora Sarvarii. Booda irra deebi'i yaali.",
-        "validation": "Galchi kee mirkaneessi."
+        "validation": "Galchi kee mirkaneessi.",
+        "crash_body": "Appichi dogoggora hin eegamne qunname. Ofumaan gabaafameera."
+    },
+    "sos": {
+        "title": "Balaa tasaa",
+        "note": "Adrash ofumaan hin beeksifamu. Eenyu akka quunnamtan filadhaa.",
+        "call_police": "Poolisii",
+        "call_ambulance": "Ambulaansii (Finfinnee)",
+        "call_driver": "Konkolaachisaa",
+        "share_trip": "Imala koo fi bakka ani jiru qoodi",
+        "share_message": "Otobisii Adrash {{from}} irraa gara {{to}} deemu irran jira."
+    },
+    "time": {
+        "m": "Daq {{m}}",
+        "h": "Sa {{h}}",
+        "hm": "Sa {{h}} Daq {{m}}",
+        "just_now": "Amma",
+        "minutes_ago": "Daqiiqaa {{m}} dura",
+        "hours_ago": "Sa'aatii {{h}} dura",
+        "days_ago": "Guyyaa {{d}} dura",
+        "yesterday": "Kaleessa"
+    },
+    "tabs": {
+        "home": "Mana",
+        "trips": "Imala"
+    },
+    "results": {
+        "earliest": "Dursee kan ka'u",
+        "cheapest": "Rakasaa",
+        "most_seats": "Teessoo baay'ee",
+        "finding": "Imala barbaadaa jira…",
+        "none": "Imalli dhufu hin argamne",
+        "none_sub": "Guyyaa biraa yaalaa yookaan fuula jalqabaa irraa karaa filadhaa",
+        "change_search": "Barbaacha jijjiiri",
+        "found": "Imala argame: {{n}}",
+        "from_time": "{{time}} irraa eegalee",
+        "earlier": "Guyyuma sana dursee",
+        "none_from_time": "{{time}} booda imalli hin jiru. Isaan kun guyyuma sana dursanii ka'u.",
+        "price_from": "irraa",
+        "per_seat": "/ teessoo",
+        "price": "gatii",
+        "at_booking": "yeroo qabattan",
+        "sold_out": "Gurguramee dhume",
+        "few_left": "Teessoo hafe: {{n}} — dafaa qabadhaa!",
+        "seats_available": "Teessoon jira",
+        "trip_at": "Imala {{time}} ka'u"
+    },
+    "ticket": {
+        "official": "Nagahee imalaa seera qabeessa",
+        "confirmed": "Eeyyamni mirkanaa'eera",
+        "purchased": "Kan bitame",
+        "own_pass": "Kaardii yaabbannaa imaltuu kanaa. Yeroo yaabbattan agarsiisaa.",
+        "show_driver": "Kana konkolaachisaatti agarsiisaa",
+        "qr_pending": "Koodiin QR ammallee hin qophoofne",
+        "qr_pending_sub": "Haaromsuuf gadi harkisaa, yookaan yeroo muraasa booda Imala Koo ilaalaa.",
+        "trip_details": "Bal'ina imalaa",
+        "departure_ethiopian": "Ka'umsa (Lakkoofsa Itoophiyaa)",
+        "fare": "Bal'ina gatii",
+        "group_total": "waliigala garee",
+        "fare_label": "Gatii",
+        "rewards_discount": "Hir'ina badhaasaa",
+        "total_paid": "Waliigala kaffalame",
+        "paid_together": "Kaffaltii tokkoon waliin kaffalame",
+        "payment": "Kaffaltii",
+        "method": "Mala",
+        "status": "Haala",
+        "footer": "Nagahee imalaa Adrash seera qabeessa kan {{name}}.",
+        "footer_show": "Yeroo yaabbattan koodii QR kana yookaan lakkoofsa eeyyamaa agarsiisaa.",
+        "save_image": "Suuraatti olkaa'i",
+        "save_pdf": "PDF tti olkaa'i",
+        "image_failed": "Suuraa tikeettii olkaa'uun hin danda'amne. Maaloo irra deebi'aa yaalaa.",
+        "pdf_failed": "PDF uumuun hin danda'amne. Maaloo irra deebi'aa yaalaa.",
+        "load_error": "Tikeettii fe'uun hin danda'amne",
+        "assigned_driver": "Konkolaachisaa ramadame",
+        "driver_trips": "Imala: {{n}}",
+        "call": "Bilbili",
+        "bus": "Atoobisii",
+        "track_live": "Atoobisii koo hordofi (kallattiin)"
+    },
+    "cancel": {
+        "refund_started": "Deebiin ETB {{amount}} eegalameera. Guyyoota hojii 3–5 keessatti ni gaha.",
+        "no_refund": "Eeyyamni keessan haqameera. Akka imaammata haquutti deebiin hin jiru.",
+        "load_error": "Bal'ina haquu fe'uun hin danda'amne",
+        "policy": "Imaammata haquu",
+        "too_late": "Eeyyamni kun kana booda haqamuu hin danda'u. Atoobisiin ka'uuf dhihaateera yookaan ka'eera.",
+        "you_paid": "Kan kaffaltan",
+        "refund": "Deebii",
+        "refund_pct": "Deebii %",
+        "refund_note": "Deebiin guyyoota hojii 3–5 keessatti gara mala kaffaltii keessaniitti deebi'a.",
+        "passengers": "Imaltoota haqamaa jiran",
+        "understand": "Imaammata deebii hubadheera, eeyyama kana haquun barbaada.",
+        "confirm": "Haquu mirkaneessi",
+        "keep": "Eeyyama koo tursi"
+    },
+    "review": {
+        "already": "Dursee madaalameera",
+        "already_sub": "Imala kana dursitanii madaaltaniittu.",
+        "thanks": "Galatoomaa!",
+        "thanks_sub": "Yaadni keessan imaltoota hundaaf Adrash fooyyessuuf nu gargaara.",
+        "title": "Imala keessan madaalaa",
+        "your_driver": "Konkolaachisaa keessan",
+        "question": "Muuxannoon keessan akkam ture?",
+        "stars_a11y": "Urjiilee: {{n}}",
+        "star_1": "Gadhee",
+        "star_2": "Giddugaleessa gadi",
+        "star_3": "Giddugaleessa",
+        "star_4": "Gaarii",
+        "star_5": "Baay'ee gaarii",
+        "comment": "Waa'ee muuxannoo keessanii nutti himaa",
+        "optional": "(filannoo)",
+        "placeholder": "Yaada keessan nuuf qoodaa…",
+        "chip_1": "Imala mijataa",
+        "chip_2": "Konkolaachisaa ogeessa",
+        "chip_3": "Atoobisii qulqulluu",
+        "chip_4": "Yeroon",
+        "chip_5": "Karaa gaarii",
+        "submit": "Madaallii ergi",
+        "skip": "Ammaaf irra darbi"
+    },
+    "tracking": {
+        "reconnecting": "Irra deebi'ee walqunnamaa jira…",
+        "lost": "Walqunnamtiin cite",
+        "reconnect": "Irra deebi'ii walqunnami",
+        "arriving_in": "Bakka yaabbannaa keessan kan gahu",
+        "minutes": "Daqiiqaa {{n}}",
+        "showing": "Iddoo atoobisii isa dhiyoo agarsiisaa jira",
+        "waiting": "Odeeffannoo iddoo eegaa jira…",
+        "next_stop": "Buufata itti aanu: {{stop}}",
+        "no_map": "Kaartaan kallattii hin jiru",
+        "no_map_sub": "Yeroo gahuu fi haala isaa gaditti arguu dandeessu.",
+        "live": "KALLATTIIN",
+        "connecting": "Atoobisii wajjin walqunnamaa jira…"
     }
 }

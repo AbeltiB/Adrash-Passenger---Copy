@@ -1,4 +1,4 @@
-﻿// app/(tabs)/booking/pickup.tsx
+// app/(tabs)/booking/pickup.tsx
 //
 // Pickup selection — redesigned.
 //   • Dropoff is REMOVED from the UI — the terminal (last isDropoff stop) is
@@ -21,7 +21,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import * as MapLibreGL from '@maplibre/maplibre-react-native';
 import { Colors, Spacing, BorderRadius, Shadow } from '@/constants';
+import { ARROWS } from '@/lib/rtl';
 import { MAP_STYLE_URL, MAP_AVAILABLE } from '@/lib/maps';
+import { useBackTo } from '@/hooks/useBackTo';
 import { MapErrorBoundary } from '@/components/MapErrorBoundary';
 import { StateView } from '@/features/passenger-booking/components/BookingUi';
 import { useRouteBundle } from '@/features/passenger-booking/hooks/usePassengerBooking';
@@ -32,10 +34,11 @@ import type { StopDTO } from '@/features/passenger-booking/dtos/bookingDtos';
 // ─── Route timeline ───────────────────────────────────────────────────────────
 
 function RouteFallback({ stops, selectedPickupId }: { stops: StopDTO[]; selectedPickupId?: string | undefined }) {
+    const { t } = useTranslation();
     const sorted = [...stops].sort((a, b) => a.sequenceOrder - b.sequenceOrder);
     return (
         <View style={styles.timelineCard}>
-            <Text style={styles.timelineTitle}>Route Overview</Text>
+            <Text style={styles.timelineTitle}>{t('booking.pickup.route_overview')}</Text>
             {sorted.map((stop, i) => {
                 const isLast     = i === sorted.length - 1;
                 const isSelected = stop.id === selectedPickupId;
@@ -55,8 +58,10 @@ function RouteFallback({ stops, selectedPickupId }: { stops: StopDTO[]; selected
                             </Text>
                             <Text style={styles.timelineStopType}>
                                 {stop.isDropoff
-                                    ? '🏁 Terminal'
-                                    : isSelected ? '✅ Your boarding point' : '🟢 Boarding point'}
+                                    ? `🏁 ${t('booking.pickup.terminal')}`
+                                    : isSelected
+                                    ? `✅ ${t('booking.pickup.your_point')}`
+                                    : `🟢 ${t('booking.pickup.point')}`}
                             </Text>
                         </View>
                     </View>
@@ -68,7 +73,15 @@ function RouteFallback({ stops, selectedPickupId }: { stops: StopDTO[]; selected
 
 // ─── Screen ───────────────────────────────────────────────────────────────────
 
+// Tab screens stay mounted, so remount per booking: otherwise the previous
+// trip's error message stays on screen.
 export default function PickupScreen() {
+    const flowId = useBookingFlowStore((s) => s.flowId);
+    return <PickupContent key={flowId} />;
+}
+
+function PickupContent() {
+    const goBack = useBackTo(() => router.navigate('/(tabs)/search/results'));
     const { t } = useTranslation();
     const f = useBookingFlowStore();
     const [assigning, setAssigning] = useState(false);
@@ -82,7 +95,7 @@ export default function PickupScreen() {
     const routeId = f.selectedTrip?.routeId ?? f.selectedTrip?.route?.id ?? f.selectedRoute?.id;
     const q = useRouteBundle(routeId);
 
-    const stops   = q.data?.stops   ?? [];
+    const stops   = useMemo(() => q.data?.stops ?? [], [q.data]);
     const pickups = q.data?.pickups ?? [];
 
     // The destination terminal is always the last isDropoff stop on the route
@@ -138,10 +151,13 @@ export default function PickupScreen() {
         if (validStops.length === 0) return null;
         const lats = validStops.map((s) => s.lat);
         const lngs = validStops.map((s) => s.lng);
-        return {
-            ne: [Math.max(...lngs), Math.max(...lats)] as [number, number],
-            sw: [Math.min(...lngs), Math.min(...lats)] as [number, number],
-        };
+        // West, south, east, north, with a margin so that a single stop isn't
+        // zoomed in all the way.
+        const margin = 0.005;
+        return [
+            Math.min(...lngs) - margin, Math.min(...lats) - margin,
+            Math.max(...lngs) + margin, Math.max(...lats) + margin,
+        ] as [number, number, number, number];
     }, [validStops]);
 
     const canContinue = Boolean(f.selectedPickup && f.selectedDropoff);
@@ -189,7 +205,7 @@ export default function PickupScreen() {
     if (q.isLoading) {
         return (
             <SafeAreaView style={styles.container} edges={['top']}>
-                <StateView title="Loading route…" loading />
+                <StateView title={t('booking.pickup.loading')} loading />
             </SafeAreaView>
         );
     }
@@ -197,8 +213,8 @@ export default function PickupScreen() {
         return (
             <SafeAreaView style={styles.container} edges={['top']}>
                 <StateView
-                    title="Could not load stops"
-                    actionLabel="Retry"
+                    title={t('booking.pickup.load_error')}
+                    actionLabel={t('common.retry')}
                     onAction={() => void q.refetch()}
                 />
             </SafeAreaView>
@@ -210,13 +226,13 @@ export default function PickupScreen() {
           <View style={styles.inner}>
             {/* ── Header ── */}
             <View style={styles.header}>
-                <Pressable onPress={() => router.back()} style={styles.backBtn}>
-                    <Text style={styles.backText}>←</Text>
+                <Pressable onPress={goBack} style={styles.backBtn}>
+                    <Text style={styles.backText}>{ARROWS.back}</Text>
                 </Pressable>
                 <View style={{ flex: 1 }}>
-                    <Text style={styles.headerTitle}>Choose Boarding Point</Text>
+                    <Text style={styles.headerTitle}>{t('booking.pickup.choose')}</Text>
                     <Text style={styles.headerSub} numberOfLines={1}>
-                        {f.origin}  →  {f.destination}
+                        {f.selectedTrip?.route?.originCity || f.origin}  →  {f.selectedTrip?.route?.destinationCity || f.destination}
                     </Text>
                 </View>
             </View>
@@ -236,15 +252,8 @@ export default function PickupScreen() {
                         >
                             {mapBounds && (
                                 <MapLibreGL.Camera
-                                    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                                    bounds={{
-                                        ne: mapBounds.ne,
-                                        sw: mapBounds.sw,
-                                        paddingTop: 30,
-                                        paddingBottom: 30,
-                                        paddingLeft: 20,
-                                        paddingRight: 20,
-                                    } as any}
+                                    bounds={mapBounds}
+                                    padding={{ top: 30, bottom: 30, left: 20, right: 20 }}
                                     duration={0}
                                 />
                             )}
@@ -284,16 +293,16 @@ export default function PickupScreen() {
                         <View style={styles.mapLegend}>
                             <View style={styles.legendItem}>
                                 <View style={[styles.legendDot, { backgroundColor: Colors.semantic.success }]} />
-                                <Text style={styles.legendText}>Boarding</Text>
+                                <Text style={styles.legendText}>{t('booking.pickup.point')}</Text>
                             </View>
                             <View style={styles.legendItem}>
                                 <View style={[styles.legendDot, { backgroundColor: Colors.semantic.error }]} />
-                                <Text style={styles.legendText}>Terminal</Text>
+                                <Text style={styles.legendText}>{t('booking.pickup.terminal')}</Text>
                             </View>
                             {f.selectedPickup && (
                                 <View style={styles.legendItem}>
                                     <View style={[styles.legendDot, { backgroundColor: Colors.brand.primary }]} />
-                                    <Text style={styles.legendText}>Your stop</Text>
+                                    <Text style={styles.legendText}>{t('booking.pickup.your_point')}</Text>
                                 </View>
                             )}
                         </View>
@@ -308,11 +317,11 @@ export default function PickupScreen() {
                 />
 
                 {/* ── Boarding point selection ── */}
-                <Text style={styles.sectionLabel}>Select your boarding point</Text>
+                <Text style={styles.sectionLabel}>{t('booking.pickup.select')}</Text>
 
                 {pickups.length === 0 ? (
                     <View style={styles.emptyState}>
-                        <Text style={styles.emptyText}>No boarding points available for this route.</Text>
+                        <Text style={styles.emptyText}>{t('booking.pickup.none')}</Text>
                     </View>
                 ) : (
                     pickups.map((p) => {
@@ -356,9 +365,9 @@ export default function PickupScreen() {
                         <Text style={styles.destinationIconText}>🏁</Text>
                     </View>
                     <View style={{ flex: 1 }}>
-                        <Text style={styles.destinationLabel}>Your destination (fixed)</Text>
+                        <Text style={styles.destinationLabel}>{t('booking.pickup.destination')}</Text>
                         <Text style={styles.destinationName}>
-                            {f.selectedDropoff?.name ?? f.destination}
+                            {f.selectedDropoff?.name ?? (f.selectedTrip?.route?.destinationCity || f.destination)}
                         </Text>
                     </View>
                     <Text style={styles.destinationLock}>🔒</Text>
@@ -372,7 +381,7 @@ export default function PickupScreen() {
                         onPress={() => router.push('/(tabs)/search/results')}
                         accessibilityRole="button"
                     >
-                        <Text style={styles.changeTripBtnText}>← Choose another trip</Text>
+                        <Text style={styles.changeTripBtnText}>{ARROWS.back} {t('booking.pickup.other_trip')}</Text>
                     </Pressable>
                 )}
 
@@ -390,7 +399,7 @@ export default function PickupScreen() {
                         </View>
                     ) : (
                         <Text style={styles.continueBtnText}>
-                            {canContinue ? 'Continue  →' : 'Select a boarding point'}
+                            {canContinue ? `${t('common.continue')}  ${ARROWS.next}` : t('booking.pickup.select')}
                         </Text>
                     )}
                 </Pressable>

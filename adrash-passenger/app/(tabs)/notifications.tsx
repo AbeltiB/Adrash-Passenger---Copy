@@ -1,4 +1,4 @@
-﻿// app/(tabs)/notifications.tsx
+// app/(tabs)/notifications.tsx
 // Notifications screen — real API data, mark-read on tap, mark-all-read button.
 // APIs: GET /notifications (paginated), PATCH /notifications/{id}/read,
 //       PATCH /notifications/read-all
@@ -13,6 +13,9 @@ import {
     useMarkNotificationRead,
     useMarkAllNotificationsRead,
 } from '../../src/features/notifications/hooks/useNotifications';
+import { ARROWS } from '../../src/lib/rtl';
+import { timeAgo } from '../../src/utils/date';
+import { useBackTo } from '../../src/hooks/useBackTo';
 import type { NotificationDto, NotificationEventType } from '../../src/api/types';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -43,19 +46,6 @@ function isSafeInternalDeepLink(link: string): boolean {
     return ALLOWED_DEEPLINK_PREFIXES.some((prefix) => link.startsWith(prefix));
 }
 
-function relativeTime(iso: string): string {
-    const diffMs  = Date.now() - new Date(iso).getTime();
-    const diffMin = Math.floor(diffMs / 60_000);
-    if (diffMin < 1)   return 'Just now';
-    if (diffMin < 60)  return `${diffMin}m ago`;
-    const diffHr = Math.floor(diffMin / 60);
-    if (diffHr  < 24)  return `${diffHr}h ago`;
-    const diffDay = Math.floor(diffHr / 24);
-    if (diffDay === 1) return 'Yesterday';
-    if (diffDay < 7)   return `${diffDay}d ago`;
-    return new Date(iso).toLocaleDateString('en-ET', { day: 'numeric', month: 'short' });
-}
-
 // ─── Single notification row ──────────────────────────────────────────────────
 
 function NotificationItem({
@@ -65,6 +55,7 @@ function NotificationItem({
     item: NotificationDto;
     onPress: (n: NotificationDto) => void;
 }) {
+    const { i18n } = useTranslation();
     return (
         <Pressable
             style={[styles.item, !item.isRead && styles.itemUnread]}
@@ -86,7 +77,7 @@ function NotificationItem({
                     {!item.isRead && <View style={styles.unreadDot} />}
                 </View>
                 <Text style={styles.itemText} numberOfLines={2}>{item.body}</Text>
-                <Text style={styles.itemTime}>{relativeTime(item.createdAt)}</Text>
+                <Text style={styles.itemTime}>{timeAgo(item.createdAt, i18n.language)}</Text>
             </View>
         </Pressable>
     );
@@ -95,6 +86,7 @@ function NotificationItem({
 // ─── Screen ───────────────────────────────────────────────────────────────────
 
 export default function NotificationsScreen() {
+    const goBack = useBackTo(() => router.navigate('/(tabs)'));
     const { t } = useTranslation();
     const query       = useNotifications();
     const markRead    = useMarkNotificationRead();
@@ -118,12 +110,12 @@ export default function NotificationsScreen() {
             {/* ── Header ── */}
             <View style={styles.header}>
                 <Pressable
-                    onPress={() => router.back()}
+                    onPress={goBack}
                     accessibilityRole="button"
-                    accessibilityLabel="Go back"
+                    accessibilityLabel={t('common.back')}
                     style={styles.backBtn}
                 >
-                    <Text style={styles.back}>←</Text>
+                    <Text style={styles.back}>{ARROWS.back}</Text>
                 </Pressable>
                 <Text style={styles.title}>{t('notifications.title')}</Text>
                 <Pressable

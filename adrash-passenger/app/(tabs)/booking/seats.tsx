@@ -1,10 +1,11 @@
-﻿// app/(tabs)/booking/seats.tsx
+// app/(tabs)/booking/seats.tsx
 // Seat map. Loads real booked/available data from GET /trips/{id}/seats.
 // If the API returns an empty array (e.g. newly scheduled trip with no seat
 // records yet), falls back to generating all seats from the bus capacity —
 // every seat shown as available so the passenger can still select.
 
 import { useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import { router } from 'expo-router';
 import {
     Pressable,
@@ -15,6 +16,8 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Colors, Spacing, BorderRadius, Shadow } from '@/constants';
+import { ARROWS } from '@/lib/rtl';
+import { useBackTo } from '@/hooks/useBackTo';
 import { PrimaryButton, StateView } from '@/features/passenger-booking/components/BookingUi';
 import { useSeats } from '@/features/passenger-booking/hooks/usePassengerBooking';
 import { useBookingFlowStore } from '@/features/passenger-booking/store/bookingFlowStore';
@@ -31,6 +34,7 @@ function SeatBtn({
     selected: boolean;
     onPress: () => void;
 }) {
+    const { t } = useTranslation();
     const state = seat.isBooked ? 'booked' : selected ? 'selected' : 'free';
     return (
         <Pressable
@@ -38,7 +42,7 @@ function SeatBtn({
             onPress={onPress}
             disabled={seat.isBooked}
             accessibilityRole="button"
-            accessibilityLabel={`Seat ${seat.seatNumber}${seat.isBooked ? ', booked' : selected ? ', selected' : ', available'}`}
+            accessibilityLabel={`${t('booking.passengers.seat_label', { number: seat.seatNumber })}, ${t(seat.isBooked ? 'booking.seats.occupied' : selected ? 'booking.seats.selected_label' : 'booking.seats.available')}`}
             accessibilityState={{ selected, disabled: seat.isBooked }}
         >
             <Text style={[styles.seatNum, (selected || seat.isBooked) && styles.seatNumLight]}>
@@ -128,17 +132,18 @@ function BusLayout({
 // ─── Screen ───────────────────────────────────────────────────────────────────
 
 export default function SeatsScreen() {
+    const goBack = useBackTo(() => router.navigate('/(tabs)/booking/pickup'));
+    const { t } = useTranslation();
     const f = useBookingFlowStore();
     const q = useSeats(f.selectedTrip?.id);
 
     // If the API returns seats, use them.
     // If empty (new trip / no records provisioned yet), generate all seats from
     // bus capacity — all shown as available so the passenger can still select.
-    const apiSeats = q.data ?? [];
     const capacity = f.selectedTrip?.bus?.capacity ?? f.selectedTrip?.totalSeats ?? 0;
 
     const seats: SeatDTO[] = useMemo(() => {
-        if (apiSeats.length > 0) return apiSeats;
+        if (q.data?.length) return q.data;
         if (capacity > 0) {
             return Array.from({ length: capacity }, (_, i) => ({
                 seatNumber: i + 1,
@@ -146,7 +151,7 @@ export default function SeatsScreen() {
             }));
         }
         return [];
-    }, [apiSeats, capacity]);
+    }, [q.data, capacity]);
 
     const availableCount = seats.filter((s) => !s.isBooked).length;
     const bookedCount    = seats.filter((s) => s.isBooked).length;
@@ -168,30 +173,29 @@ export default function SeatsScreen() {
         <SafeAreaView style={styles.container} edges={['top']}>
             {/* Header */}
             <View style={styles.header}>
-                <Pressable onPress={() => router.back()} style={styles.backBtn}>
-                    <Text style={styles.backText}>←</Text>
+                <Pressable onPress={goBack} style={styles.backBtn}>
+                    <Text style={styles.backText}>{ARROWS.back}</Text>
                 </Pressable>
                 <View style={{ flex: 1 }}>
-                    <Text style={styles.title}>Choose seats</Text>
+                    <Text style={styles.title}>{t('booking.seats.title')}</Text>
                     <Text style={styles.sub}>
-                        Select {f.passengersCount} seat{f.passengersCount !== 1 ? 's' : ''} · Refreshes every 30s
+                        {t('common.passengers_n', { n: f.passengersCount })}
                     </Text>
                 </View>
             </View>
 
             <ScrollView contentContainerStyle={styles.content}>
                 {q.isLoading ? (
-                    <StateView title="Loading seat map…" loading />
+                    <StateView title={t('booking.seats.loading')} loading />
                 ) : q.isError ? (
                     <StateView
-                        title="Could not load seats"
-                        actionLabel="Retry"
+                        title={t('booking.seats.load_error')}
+                        actionLabel={t('common.retry')}
                         onAction={() => void q.refetch()}
                     />
                 ) : seats.length === 0 ? (
                     <StateView
-                        title="No seat data available"
-                        subtitle="The seat map for this trip hasn't been set up yet."
+                        title={t('booking.seats.none')}
                     />
                 ) : (
                     <>
@@ -199,19 +203,19 @@ export default function SeatsScreen() {
                         <View style={styles.statsBar}>
                             <View style={styles.statItem}>
                                 <Text style={styles.statNum}>{availableCount}</Text>
-                                <Text style={styles.statLabel}>Available</Text>
+                                <Text style={styles.statLabel}>{t('booking.seats.available')}</Text>
                             </View>
                             <View style={styles.statItem}>
                                 <Text style={[styles.statNum, { color: Colors.brand.primary }]}>
                                     {f.selectedSeats.length}
                                 </Text>
-                                <Text style={styles.statLabel}>Selected</Text>
+                                <Text style={styles.statLabel}>{t('booking.seats.selected_label')}</Text>
                             </View>
                             <View style={styles.statItem}>
                                 <Text style={[styles.statNum, { color: Colors.semantic.error }]}>
                                     {bookedCount}
                                 </Text>
-                                <Text style={styles.statLabel}>Booked</Text>
+                                <Text style={styles.statLabel}>{t('booking.seats.occupied')}</Text>
                             </View>
                         </View>
 
@@ -225,9 +229,9 @@ export default function SeatsScreen() {
                         {/* Legend */}
                         <View style={styles.legend}>
                             {[
-                                { style: styles.free,     label: 'Available' },
-                                { style: styles.selected, label: 'Selected'  },
-                                { style: styles.booked,   label: 'Booked'    },
+                                { style: styles.free,     label: t('booking.seats.available') },
+                                { style: styles.selected, label: t('booking.seats.selected_label') },
+                                { style: styles.booked,   label: t('booking.seats.occupied') },
                             ].map(({ style, label }) => (
                                 <View key={label} style={styles.legendItem}>
                                     <View style={[styles.legendDot, style]} />
@@ -243,10 +247,10 @@ export default function SeatsScreen() {
                     <View style={styles.selectionStatus}>
                         <Text style={styles.selectionText}>
                             {f.selectedSeats.length === 0
-                                ? `Tap a seat to select (need ${f.passengersCount})`
+                                ? t('booking.seats.need', { n: f.passengersCount })
                                 : f.selectedSeats.length < f.passengersCount
-                                    ? `${f.selectedSeats.length} of ${f.passengersCount} selected — pick ${f.passengersCount - f.selectedSeats.length} more`
-                                    : `Seats ${f.selectedSeats.sort((a, b) => a - b).join(', ')} selected`}
+                                    ? t('booking.seats.progress', { n: f.selectedSeats.length, total: f.passengersCount })
+                                    : t('common.seats_n', { n: [...f.selectedSeats].sort((a, b) => a - b).join(', ') })}
                         </Text>
                     </View>
                 )}
@@ -255,7 +259,7 @@ export default function SeatsScreen() {
                     disabled={!canContinue}
                     onPress={() => router.push('/(tabs)/booking/passengers')}
                 >
-                    Continue
+                    {t('common.continue')}
                 </PrimaryButton>
 
                 <View style={{ height: Spacing.xl }} />

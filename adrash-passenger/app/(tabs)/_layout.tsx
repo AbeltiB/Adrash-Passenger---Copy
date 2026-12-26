@@ -4,6 +4,7 @@
 // stays visible; they are hidden from the tab strip via href: null.
 
 import { Tabs, Redirect } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuthStore } from '../../src/features/auth/store/authStore';
@@ -19,6 +20,7 @@ function tabIcon(active: IconName, inactive: IconName) {
 }
 
 export default function TabsLayout() {
+    const { t } = useTranslation();
     const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
     const insets = useSafeAreaInsets();
 
@@ -48,28 +50,28 @@ export default function TabsLayout() {
             <Tabs.Screen
                 name="index"
                 options={{
-                    title: 'Home',
+                    title: t('tabs.home'),
                     tabBarIcon: tabIcon('home', 'home-outline'),
                 }}
             />
             <Tabs.Screen
                 name="my-trips"
                 options={{
-                    title: 'Trips',
+                    title: t('tabs.trips'),
                     tabBarIcon: tabIcon('ticket', 'ticket-outline'),
                 }}
             />
             <Tabs.Screen
                 name="rewards"
                 options={{
-                    title: 'Rewards',
+                    title: t('rewards.title'),
                     tabBarIcon: tabIcon('trophy', 'trophy-outline'),
                 }}
             />
             <Tabs.Screen
                 name="profile"
                 options={{
-                    title: 'Profile',
+                    title: t('profile.title'),
                     tabBarIcon: tabIcon('person-circle', 'person-circle-outline'),
                 }}
             />

@@ -1,8 +1,9 @@
-﻿// app/(tabs)/search/results.tsx
+// app/(tabs)/search/results.tsx
 // Trip search results — filtered by origin/destination/date from bookingFlowStore.
 // Sort: earliest departure or most available seats.
 
 import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { router } from 'expo-router';
 import {
     ActivityIndicator,
@@ -15,39 +16,35 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Colors, Spacing, BorderRadius, Shadow } from '@/constants';
-import { useTrips } from '@/features/passenger-booking/hooks/usePassengerBooking';
+import { ARROWS } from '@/lib/rtl';
+import { addDays, ethiopiaMs, isDateString } from '@/lib/ethiopiaTime';
+import { formatDayForLang, formatDuration, formatTimeForLang, safeFormat } from '@/utils/date';
+import { useToday } from '@/hooks/useToday';
+import { useBackTo } from '@/hooks/useBackTo';
+import { useRoutes, useTrips } from '@/features/passenger-booking/hooks/usePassengerBooking';
 import { useBookingFlowStore } from '@/features/passenger-booking/store/bookingFlowStore';
+import { routeService } from '@/features/passenger-booking/services/routeService';
 import type { TripDTO } from '@/features/passenger-booking/dtos/bookingDtos';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 type Sort = 'earliest' | 'cheapest' | 'seats';
 
-// ─── Helpers ──────────────────────────────────────────────────────────────────
+const SORT_LABELS: Record<Sort, string> = {
+    earliest: 'results.earliest', cheapest: 'results.cheapest', seats: 'results.most_seats',
+};
 
-function fmtTime(d: Date): string {
-    const h  = d.getHours() % 12 || 12;
-    const m  = d.getMinutes().toString().padStart(2, '0');
-    const ap = d.getHours() >= 12 ? 'PM' : 'AM';
-    return `${h}:${m} ${ap}`;
-}
-
-function fmtDuration(ms: number): string {
-    const h = Math.floor(ms / 3_600_000);
-    const m = Math.floor((ms % 3_600_000) / 60_000);
-    if (h === 0) return `${m}m`;
-    return m > 0 ? `${h}h ${m}m` : `${h}h`;
-}
+// Buses may leave a little late: still show one due up to 10 minutes ago.
+const GRACE_MS = 10 * 60 * 1000;
 
 // ─── Trip card ────────────────────────────────────────────────────────────────
 
-function TripCard({ trip, onPress }: { trip: TripDTO; onPress: () => void }) {
-    const dep = new Date(trip.departureTime);
-    const arr = new Date(trip.arrivalEstimate);
-
-    const depStr      = fmtTime(dep);
-    const arrStr      = fmtTime(arr);
-    const durationStr = fmtDuration(arr.getTime() - dep.getTime());
+function TripCard({ trip, routeLabel, onPress }: { trip: TripDTO; routeLabel: string | null; onPress: () => void }) {
+    const { t, i18n } = useTranslation();
+    const depStr  = safeFormat(trip.departureTime,   (d) => formatTimeForLang(d, i18n.language));
+    const arrStr  = safeFormat(trip.arrivalEstimate, (d) => formatTimeForLang(d, i18n.language));
+    const minutes = (Date.parse(trip.arrivalEstimate) - Date.parse(trip.departureTime)) / 60_000;
+    const durationStr = minutes > 0 ? formatDuration(minutes) : '—';
 
     const seatsLeft = trip.availableSeats ?? trip.totalSeats ?? trip.bus?.capacity;
     const soldOut   = trip.availableSeats === 0;
@@ -73,17 +70,20 @@ function TripCard({ trip, onPress }: { trip: TripDTO; onPress: () => void }) {
             onPress={soldOut ? undefined : onPress}
             disabled={soldOut}
             accessibilityRole="button"
-            accessibilityLabel={`Trip departing at ${depStr}`}
+            accessibilityLabel={t('results.trip_at', { time: depStr })}
         >
             {/* ── Left accent stripe ── */}
             <View style={[styles.accent, soldOut && styles.accentDimmed]} />
 
             <View style={styles.cardInner}>
+                {/* Several terminals in the list: say which one this trip uses */}
+                {routeLabel && <Text style={styles.cardRoute}>{routeLabel}</Text>}
+
                 {/* ── Times row ── */}
                 <View style={styles.timesRow}>
                     <View style={styles.timeBlock}>
                         <Text style={styles.timeText}>{depStr}</Text>
-                        <Text style={styles.timeLabel}>Departure</Text>
+                        <Text style={styles.timeLabel}>{t('common.departure')}</Text>
                     </View>
 
                     <View style={styles.durationWrap}>
@@ -96,7 +96,7 @@ function TripCard({ trip, onPress }: { trip: TripDTO; onPress: () => void }) {
 
                     <View style={[styles.timeBlock, { alignItems: 'flex-end' }]}>
                         <Text style={styles.timeText}>{arrStr}</Text>
-                        <Text style={styles.timeLabel}>Arrival (est.)</Text>
+                        <Text style={styles.timeLabel}>{t('common.arrival_est')}</Text>
                     </View>
                 </View>
 
@@ -144,14 +144,14 @@ function TripCard({ trip, onPress }: { trip: TripDTO; onPress: () => void }) {
                     <View style={styles.priceBlock}>
                         {trip.fare != null ? (
                             <>
-                                <Text style={styles.fareFrom}>from</Text>
+                                <Text style={styles.fareFrom}>{t('results.price_from')}</Text>
                                 <Text style={styles.fareValue}>ETB {trip.fare}</Text>
-                                <Text style={styles.farePer}>/ seat</Text>
+                                <Text style={styles.farePer}>{t('results.per_seat')}</Text>
                             </>
                         ) : (
                             <>
-                                <Text style={styles.fareFrom}>price</Text>
-                                <Text style={styles.fareTbd}>at booking</Text>
+                                <Text style={styles.fareFrom}>{t('results.price')}</Text>
+                                <Text style={styles.fareTbd}>{t('results.at_booking')}</Text>
                             </>
                         )}
                     </View>
@@ -162,12 +162,12 @@ function TripCard({ trip, onPress }: { trip: TripDTO; onPress: () => void }) {
                     <View style={[styles.seatsDot, { backgroundColor: seatsColor }]} />
                     <Text style={[styles.seatsLabel, { color: seatsColor }]}>
                         {soldOut
-                            ? 'Sold out'
+                            ? t('results.sold_out')
                             : seatsLeft != null
                                 ? (lowSeats
-                                    ? `Only ${seatsLeft} seat${seatsLeft !== 1 ? 's' : ''} left — book fast!`
-                                    : `${seatsLeft} seat${seatsLeft !== 1 ? 's' : ''} available`)
-                                : 'Seats available'}
+                                    ? t('results.few_left', { n: seatsLeft })
+                                    : t('route.seats_available', { count: seatsLeft }))
+                                : t('results.seats_available')}
                     </Text>
                 </View>
             </View>
@@ -178,64 +178,41 @@ function TripCard({ trip, onPress }: { trip: TripDTO; onPress: () => void }) {
 // ─── Screen ───────────────────────────────────────────────────────────────────
 
 export default function ResultsScreen() {
+    const { t, i18n } = useTranslation();
+    const goBack = useBackTo(() => router.navigate('/(tabs)'));
     const [sort, setSort] = useState<Sort>('earliest');
     const flow = useBookingFlowStore();
 
-    const tripFilters = useMemo(() => {
-        const d = new Date();
-        const todayStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    // A day that has passed since the search was made means today.
+    const today = useToday();
+    const date  = isDateString(flow.date) && flow.date > today ? flow.date : today;
 
-        // Guard: if the persisted date is missing or corrupt, fall back to today.
-        // An invalid date string causes new Date(...).toISOString() to throw a
-        // RangeError which crashes the screen entirely.
-        const dateStr = (flow.date && /^\d{4}-\d{2}-\d{2}$/.test(flow.date))
-            ? flow.date
-            : todayStr;
+    const tripFilters = useMemo(() => ({
+        from: new Date(date === today ? Date.now() - GRACE_MS : ethiopiaMs(date)).toISOString(),
+        to:   new Date(ethiopiaMs(addDays(date, 1)) - 1).toISOString(),
+        status: 'Scheduled' as const,
+    }), [date, today]);
 
-        const isToday = dateStr === todayStr;
+    // Either the one route the user picked, or every route between the two cities.
+    const routesQuery = useRoutes();
+    const routes = useMemo(
+        () => flow.selectedRoute
+            ? [flow.selectedRoute]
+            : routeService.filter(routesQuery.data ?? [], flow.origin, flow.destination),
+        [flow.selectedRoute, routesQuery.data, flow.origin, flow.destination],
+    );
+    const tripsQuery = useTrips(routes.map((r) => r.id), tripFilters, routes.length > 0);
+    const query      = routes.length > 0 ? tripsQuery : routesQuery;
 
-        const from = isToday
-            ? new Date(Date.now() - 10 * 60 * 1000).toISOString()
-            : new Date(`${dateStr}T00:00:00`).toISOString();
-
-        const to = new Date(`${dateStr}T23:59:59.999`).toISOString();
-
-        return {
-            ...(flow.selectedRoute?.id ? { routeId: flow.selectedRoute.id } : {}),
-            from,
-            to,
-            status: 'Scheduled' as const,
-        };
-    }, [flow.selectedRoute?.id, flow.date]);
-
-    const query = useTrips(tripFilters);
-
-    const trips = useMemo(() => {
-        const all = query.data?.pages.flatMap((p) => p.items) ?? [];
-        const graceCutoff = Date.now() - 10 * 60 * 1000;
-        let visible = all.filter((t) => new Date(t.departureTime).getTime() >= graceCutoff);
-
-        // When the server couldn't resolve a routeId filter (no matching local route),
-        // filter client-side so an unrelated route's trips don't bleed in.
-        // Only filter trips that have embedded route data — trips without it pass through
-        // (the server already applied its own date/status filters; we can't client-filter
-        // what we can't see, and hiding everything is worse than showing a few extras).
-        if (!flow.selectedRoute && (flow.origin || flow.destination)) {
-            const oLower = flow.origin.toLowerCase();
-            const dLower = flow.destination.toLowerCase();
-            visible = visible.filter((t) => {
-                if (!t.route) return true;
-                const ro = (t.route.originCity ?? '').toLowerCase();
-                const rd = (t.route.destinationCity ?? '').toLowerCase();
-                return (
-                    (!flow.origin || ro.includes(oLower)) &&
-                    (!flow.destination || rd.includes(dLower))
-                );
-            });
-        }
-
-        return [...visible].sort((a, b) => {
-            if (sort === 'earliest') return +new Date(a.departureTime) - +new Date(b.departureTime);
+    // Trips from the chosen time on come first; earlier ones that day follow
+    // under their own heading, so nobody misses a trip by an hour.
+    const chosenAt = ethiopiaMs(date, flow.time);
+    const { later, earlier } = useMemo(() => {
+        const all = routes.length > 0 ? tripsQuery.data ?? [] : [];
+        const now = Date.now();
+        const at  = (trip: TripDTO) => Date.parse(trip.departureTime);
+        const sorted = all.filter((trip) => at(trip) >= now - GRACE_MS).sort((a, b) => {
+            if (sort === 'earliest') return at(a) - at(b);
             if (sort === 'cheapest') return (a.fare ?? 999999) - (b.fare ?? 999999);
             // Unknown seat count must sort as worst-case (below even a
             // confirmed 0), the same way unknown fare above sorts as most
@@ -244,15 +221,37 @@ export default function ResultsScreen() {
             // value (which is never negative).
             return (b.availableSeats ?? -1) - (a.availableSeats ?? -1);
         });
-    }, [query.data, sort, flow.selectedRoute, flow.origin, flow.destination]);
+        // A chosen time that has passed (or is unreadable) splits nothing.
+        const isEarlier = (trip: TripDTO) => chosenAt > now && at(trip) < chosenAt;
+        return { later: sorted.filter((trip) => !isEarlier(trip)), earlier: sorted.filter(isEarlier) };
+    }, [routes.length, tripsQuery.data, sort, chosenAt]);
+    const tripCount = later.length + earlier.length;
+
+    const routeOf = (trip: TripDTO) =>
+        trip.route?.originCity ? trip.route : routes.find((r) => r.id === trip.routeId);
+
+    function routeLabelOf(trip: TripDTO): string | null {
+        const route = routeOf(trip);
+        return route ? `${route.originCity}  →  ${route.destinationCity}` : null;
+    }
 
     function selectTrip(trip: TripDTO) {
         // Only block on an explicit zero — null/undefined means the API didn't return
         // the count yet (e.g. new trip), not that it's sold out.
         if (trip.availableSeats === 0) return;
-        flow.selectTrip(trip);
+        // Later screens show this trip's own cities, not the search text.
+        flow.selectTrip({ ...trip, route: routeOf(trip) ?? null });
         router.push('/(tabs)/booking/pickup');
     }
+
+    const renderTrip = (trip: TripDTO) => (
+        <TripCard
+            key={trip.id}
+            trip={trip}
+            routeLabel={routes.length > 1 ? routeLabelOf(trip) : null}
+            onPress={() => selectTrip(trip)}
+        />
+    );
 
     return (
         <SafeAreaView style={styles.container} edges={['top']}>
@@ -260,23 +259,23 @@ export default function ResultsScreen() {
             {/* ── Header ── */}
             <View style={styles.header}>
                 <Pressable
-                    onPress={() => router.back()}
+                    onPress={goBack}
                     style={styles.backBtn}
                     accessibilityRole="button"
-                    accessibilityLabel="Go back"
+                    accessibilityLabel={t('common.back')}
                 >
-                    <Text style={styles.back}>←</Text>
+                    <Text style={styles.back}>{ARROWS.back}</Text>
                 </Pressable>
                 <View style={{ flex: 1 }}>
                     <Text style={styles.routeTitle}>
                         {flow.origin}  →  {flow.destination}
                     </Text>
                     <Text style={styles.routeMeta}>
-                        {flow.date}  ·  {flow.passengersCount} passenger{flow.passengersCount !== 1 ? 's' : ''}
+                        {formatDayForLang(ethiopiaMs(date), i18n.language)}  ·  {t('common.passengers_n', { n: flow.passengersCount })}
                     </Text>
                 </View>
                 <Pressable onPress={() => router.push('/(tabs)')}>
-                    <Text style={styles.editLink}>Edit</Text>
+                    <Text style={styles.editLink}>{t('common.edit')}</Text>
                 </Pressable>
             </View>
 
@@ -289,7 +288,7 @@ export default function ResultsScreen() {
                         onPress={() => setSort(s)}
                     >
                         <Text style={[styles.pillText, sort === s && styles.pillTextActive]}>
-                            {s === 'earliest' ? 'Earliest' : s === 'cheapest' ? 'Cheapest' : 'Most seats'}
+                            {t(SORT_LABELS[s])}
                         </Text>
                     </Pressable>
                 ))}
@@ -308,54 +307,44 @@ export default function ResultsScreen() {
                 {query.isLoading ? (
                     <View style={styles.centred}>
                         <ActivityIndicator size="large" color={Colors.brand.primary} />
-                        <Text style={styles.loadingText}>Finding trips…</Text>
+                        <Text style={styles.loadingText}>{t('results.finding')}</Text>
                     </View>
                 ) : query.isError ? (
                     <View style={styles.centred}>
                         <Text style={styles.emptyIcon}>⚠️</Text>
-                        <Text style={styles.emptyText}>Could not load trips</Text>
+                        <Text style={styles.emptyText}>{t('trips.could_not_load')}</Text>
                         <Pressable style={styles.retryBtn} onPress={() => void query.refetch()}>
-                            <Text style={styles.retryText}>Retry</Text>
+                            <Text style={styles.retryText}>{t('common.retry')}</Text>
                         </Pressable>
                     </View>
-                ) : trips.length === 0 ? (
+                ) : tripCount === 0 ? (
                     <View style={styles.centred}>
                         <Text style={styles.emptyIcon}>🚌</Text>
-                        <Text style={styles.emptyText}>No upcoming trips found</Text>
+                        <Text style={styles.emptyText}>{t('results.none')}</Text>
                         <Text style={styles.emptySubText}>
-                            Try a different date or select a route from the home screen
+                            {t('results.none_sub')}
                         </Text>
                         <Pressable style={styles.retryBtn} onPress={() => router.push('/(tabs)')}>
-                            <Text style={styles.retryText}>Change search</Text>
+                            <Text style={styles.retryText}>{t('results.change_search')}</Text>
                         </Pressable>
                     </View>
                 ) : (
                     <>
-                        <Text style={styles.resultCount}>
-                            {trips.length} trip{trips.length !== 1 ? 's' : ''} found
-                        </Text>
+                        <Text style={styles.resultCount}>{t('results.found', { n: tripCount })}</Text>
 
-                        {trips.map((t) => (
-                            <TripCard
-                                key={t.id}
-                                trip={t}
-                                onPress={() => selectTrip(t)}
-                            />
-                        ))}
-
-                        {query.hasNextPage && (
-                            <Pressable
-                                style={styles.loadMore}
-                                onPress={() => void query.fetchNextPage()}
-                                disabled={query.isFetchingNextPage}
-                            >
-                                {query.isFetchingNextPage ? (
-                                    <ActivityIndicator color={Colors.brand.primary} />
-                                ) : (
-                                    <Text style={styles.loadMoreText}>Load more</Text>
-                                )}
-                            </Pressable>
+                        {earlier.length > 0 && (
+                            <Text style={styles.groupTitle}>
+                                {t(later.length > 0 ? 'results.from_time' : 'results.none_from_time', {
+                                    time: formatTimeForLang(chosenAt, i18n.language),
+                                })}
+                            </Text>
                         )}
+                        {later.map(renderTrip)}
+
+                        {earlier.length > 0 && later.length > 0 && (
+                            <Text style={styles.groupTitle}>{t('results.earlier')}</Text>
+                        )}
+                        {earlier.map(renderTrip)}
                     </>
                 )}
             </ScrollView>
@@ -367,6 +356,7 @@ export default function ResultsScreen() {
 // ─── Styles ───────────────────────────────────────────────────────────────────
 
 const styles = StyleSheet.create({
+    groupTitle: { color: Colors.text.secondary, fontSize: 13, fontWeight: '700' },
     container: { flex: 1, backgroundColor: Colors.brand.primaryDark },
     inner:     { flex: 1, backgroundColor: Colors.background.secondary },
 
@@ -430,6 +420,7 @@ const styles = StyleSheet.create({
     },
 
     // ── Times ──
+    cardRoute:  { fontWeight: '700', fontSize: 13, color: Colors.brand.primary },
     timesRow: {
         flexDirection: 'row',
         alignItems: 'center',
@@ -520,7 +511,4 @@ const styles = StyleSheet.create({
         borderRadius: BorderRadius.lg,
     },
     retryText: { color: '#fff', fontWeight: '700' },
-
-    loadMore:     { alignItems: 'center', padding: Spacing.lg },
-    loadMoreText: { color: Colors.brand.primary, fontWeight: '700' },
 });

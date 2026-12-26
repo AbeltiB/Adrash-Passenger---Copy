@@ -3,6 +3,7 @@
 // APIs: GET /bookings/{id}/cancellation-info, POST /bookings/{id}/cancel
 
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { router, useLocalSearchParams, Redirect } from 'expo-router';
 import {
     ActivityIndicator,
@@ -14,7 +15,10 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Colors, Spacing, BorderRadius, Shadow } from '../../../src/constants';
+import { ARROWS } from '../../../src/lib/rtl';
+import { formatDateTimeForLang, safeFormat } from '../../../src/utils/date';
 import { useAuthStore } from '../../../src/features/auth/store/authStore';
+import { errorMessage } from '../../../src/features/passenger-booking/utils/errors';
 import {
     useCancellationInfo,
     useBookingDetail,
@@ -22,6 +26,7 @@ import {
 } from '../../../src/features/passenger-booking/hooks/usePassengerBooking';
 
 export default function CancelBookingScreen() {
+    const { t, i18n } = useTranslation();
     const { id } = useLocalSearchParams<{ id: string }>();
     const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
     const [agreed, setAgreed] = useState(false);
@@ -34,8 +39,10 @@ export default function CancelBookingScreen() {
     const info = cancelInfo.data;
     const bk   = booking.data;
 
-    const isLoading = booking.isLoading || cancelInfo.isLoading;
-    const isError   = booking.isError || cancelInfo.isError;
+    // Unpaid booking: no refund involved, so refund info isn't needed to cancel.
+    const isUnpaid  = bk?.status === 'Pending';
+    const isLoading = booking.isLoading || (!isUnpaid && cancelInfo.isLoading);
+    const isError   = booking.isError || (!isUnpaid && cancelInfo.isError);
 
     async function confirmCancel() {
         if (!id || !agreed) return;
@@ -58,11 +65,13 @@ export default function CancelBookingScreen() {
             <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
                 <View style={styles.successView}>
                     <Text style={styles.successIcon}>✅</Text>
-                    <Text style={styles.successTitle}>Booking cancelled</Text>
+                    <Text style={styles.successTitle}>{t('trips.cancel_success')}</Text>
                     <Text style={styles.successSub}>
-                        {info?.refundAmountEtb && info.refundAmountEtb > 0
-                            ? `A refund of ETB ${info.refundAmountEtb.toFixed(2)} has been initiated. It will appear within 3–5 business days.`
-                            : 'Your booking has been cancelled. No refund applies based on the cancellation policy.'}
+                        {isUnpaid
+                            ? null
+                            : info?.refundAmountEtb && info.refundAmountEtb > 0
+                            ? t('cancel.refund_started', { amount: info.refundAmountEtb.toFixed(2) })
+                            : t('cancel.no_refund')}
                     </Text>
                     <Pressable
                         style={styles.doneBtn}
@@ -70,7 +79,7 @@ export default function CancelBookingScreen() {
                             router.replace('/(tabs)/my-trips');
                         }}
                     >
-                        <Text style={styles.doneBtnText}>Go to My Trips</Text>
+                        <Text style={styles.doneBtnText}>{t('booking.confirmation.my_trips')}</Text>
                     </Pressable>
                 </View>
             </SafeAreaView>
@@ -90,27 +99,23 @@ export default function CancelBookingScreen() {
         return (
             <SafeAreaView style={styles.centred} edges={['top']}>
                 <Text style={styles.errorIcon}>⚠️</Text>
-                <Text style={styles.errorText}>Could not load cancellation info</Text>
+                <Text style={styles.errorText}>{t('cancel.load_error')}</Text>
                 <Pressable style={styles.retryBtn} onPress={() => {
                     void booking.refetch();
                     void cancelInfo.refetch();
                 }}>
-                    <Text style={styles.retryText}>Retry</Text>
+                    <Text style={styles.retryText}>{t('common.retry')}</Text>
                 </Pressable>
             </SafeAreaView>
         );
     }
 
     const route    = bk?.trip?.route;
-    const depTime  = bk?.trip?.departureTime
-        ? new Date(bk.trip.departureTime).toLocaleDateString('en-ET', {
-              weekday: 'short', month: 'short', day: 'numeric',
-          })
-        : '—';
+    const depTime  = safeFormat(bk?.trip?.departureTime, (d) => formatDateTimeForLang(d, i18n.language));
     const seats    = bk?.seatNumbers.join(', ') ?? '—';
     const totalPaid = bk?.totalFare ?? 0;
 
-    const canCancel = info?.canCancel !== false;
+    const canCancel = isUnpaid || info?.canCancel !== false;
 
     return (
         <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
@@ -119,55 +124,57 @@ export default function CancelBookingScreen() {
                 {/* ── Header ── */}
                 <View style={styles.header}>
                     <Pressable onPress={() => router.back()} style={styles.backBtn}>
-                        <Text style={styles.back}>←</Text>
+                        <Text style={styles.back}>{ARROWS.back}</Text>
                     </Pressable>
-                    <Text style={styles.title}>Cancel booking</Text>
+                    <Text style={styles.title}>{t('trips.cancel_trip')}</Text>
                     <View style={{ width: 36 }} />
                 </View>
 
                 {/* ── Trip summary ── */}
                 <View style={styles.tripCard}>
                     <Text style={styles.tripRoute}>
-                        {route?.originCity ?? 'Origin'}  →  {route?.destinationCity ?? 'Destination'}
+                        {route?.originCity ?? t('common.origin')}  →  {route?.destinationCity ?? t('common.destination')}
                     </Text>
                     <Text style={styles.tripMeta}>
-                        {depTime}  ·  Seat{bk && bk.seatNumbers.length > 1 ? 's' : ''} {seats}
+                        {depTime}  ·  {t('common.seats_n', { n: seats })}
                     </Text>
                     <Text style={styles.tripRef}>
-                        Ref: {bk?.bookingReference ?? '—'}
+                        {t('common.ref')}: {bk?.bookingReference ?? '—'}
                     </Text>
                 </View>
 
                 {/* ── Refund policy card ── */}
                 <View style={styles.policyCard}>
-                    <Text style={styles.policyTitle}>Cancellation policy</Text>
+                    <Text style={styles.policyTitle}>{t('cancel.policy')}</Text>
 
                     {!canCancel ? (
                         <View style={styles.noCancelBox}>
                             <Text style={styles.noCancelIcon}>🚫</Text>
                             <Text style={styles.noCancelText}>
-                                This booking can no longer be cancelled. The departure is too close or it has already departed.
+                                {t('cancel.too_late')}
                             </Text>
                         </View>
+                    ) : isUnpaid ? (
+                        <Text style={styles.policyText}>{t('trips.cancel_unpaid_note')}</Text>
                     ) : (
                         <>
                             <View style={styles.refundRow}>
                                 <View style={styles.refundItem}>
-                                    <Text style={styles.refundLabel}>You paid</Text>
+                                    <Text style={styles.refundLabel}>{t('cancel.you_paid')}</Text>
                                     <Text style={styles.refundValue}>
                                         ETB {totalPaid.toFixed(2)}
                                     </Text>
                                 </View>
                                 <View style={styles.refundDivider} />
                                 <View style={styles.refundItem}>
-                                    <Text style={styles.refundLabel}>Refund</Text>
+                                    <Text style={styles.refundLabel}>{t('cancel.refund')}</Text>
                                     <Text style={[styles.refundValue, styles.refundAmount]}>
                                         ETB {(info?.refundAmountEtb ?? 0).toFixed(2)}
                                     </Text>
                                 </View>
                                 <View style={styles.refundDivider} />
                                 <View style={styles.refundItem}>
-                                    <Text style={styles.refundLabel}>Refund %</Text>
+                                    <Text style={styles.refundLabel}>{t('cancel.refund_pct')}</Text>
                                     <Text style={[styles.refundValue, styles.refundPct]}>
                                         {info?.refundPercentage ?? 0}%
                                     </Text>
@@ -179,7 +186,7 @@ export default function CancelBookingScreen() {
                             ) : null}
 
                             <Text style={styles.refundNote}>
-                                💳  Refund will be returned to your original payment method within 3–5 business days.
+                                💳  {t('cancel.refund_note')}
                             </Text>
                         </>
                     )}
@@ -188,12 +195,12 @@ export default function CancelBookingScreen() {
                 {/* ── Passengers list ── */}
                 {bk?.passengerDetails && bk.passengerDetails.length > 0 && (
                     <View style={styles.passengersCard}>
-                        <Text style={styles.passengersTitle}>Passengers being cancelled</Text>
+                        <Text style={styles.passengersTitle}>{t('cancel.passengers')}</Text>
                         {bk.passengerDetails.map((p, i) => (
                             <View key={i} style={[styles.passengerRow, i > 0 && styles.passengerDivider]}>
                                 <Text style={styles.passengerName}>{p.fullName}</Text>
                                 <Text style={styles.passengerSeat}>
-                                    Seat {bk.seatNumbers[i] ?? '—'}
+                                    {t('booking.passengers.seat_label', { number: bk.seatNumbers[i] ?? '—' })}
                                 </Text>
                             </View>
                         ))}
@@ -212,7 +219,9 @@ export default function CancelBookingScreen() {
                             {agreed && <Text style={styles.checkmark}>✓</Text>}
                         </View>
                         <Text style={styles.checkLabel}>
-                            I understand the refund policy and confirm I want to cancel this booking.
+                            {isUnpaid
+                                ? t('trips.cancel_confirm')
+                                : t('cancel.understand')}
                         </Text>
                     </Pressable>
                 )}
@@ -221,9 +230,7 @@ export default function CancelBookingScreen() {
                 {cancelMut.isError && (
                     <View style={styles.mutErrorBox}>
                         <Text style={styles.mutErrorText}>
-                            {cancelMut.error instanceof Error
-                                ? cancelMut.error.message
-                                : 'Cancellation failed. Please try again.'}
+                            {errorMessage(cancelMut.error)}
                         </Text>
                     </View>
                 )}
@@ -239,7 +246,7 @@ export default function CancelBookingScreen() {
                             {cancelMut.isPending ? (
                                 <ActivityIndicator color="#fff" />
                             ) : (
-                                <Text style={styles.cancelBtnText}>Confirm cancellation</Text>
+                                <Text style={styles.cancelBtnText}>{t('cancel.confirm')}</Text>
                             )}
                         </Pressable>
                     )}
@@ -249,7 +256,7 @@ export default function CancelBookingScreen() {
                         onPress={() => router.back()}
                         disabled={cancelMut.isPending}
                     >
-                        <Text style={styles.keepBtnText}>Keep my booking</Text>
+                        <Text style={styles.keepBtnText}>{t('cancel.keep')}</Text>
                     </Pressable>
                 </View>
 

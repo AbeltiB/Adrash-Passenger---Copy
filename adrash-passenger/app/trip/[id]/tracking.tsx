@@ -6,21 +6,23 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { router, useLocalSearchParams, Redirect } from 'expo-router';
 import {
     ActivityIndicator,
-    Alert,
-    Linking,
     Pressable,
     StyleSheet,
     Text,
     View,
 } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import * as MapLibreGL from '@maplibre/maplibre-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Colors, Spacing, BorderRadius, Shadow } from '@/constants';
 import { useTrip, useTripLocation } from '@/features/passenger-booking/hooks/usePassengerBooking';
 import { useBookingFlowStore } from '@/features/passenger-booking/store/bookingFlowStore';
 import { useAuthStore } from '@/features/auth/store/authStore';
-import { startTracking, stopTracking } from '@/lib/signalr';
+import { createTrackingHub, joinTrip } from '@/lib/signalr';
 import { MAP_STYLE_URL, MAP_AVAILABLE } from '@/lib/maps';
+import { ARROWS } from '@/lib/rtl';
+import { useLocationPermission } from '@/hooks/useLocationPermission';
+import { SosSheet } from '@/components/SosSheet';
 import { MapErrorBoundary } from '@/components/MapErrorBoundary';
 import type { TripLocationDTO } from '@/features/passenger-booking/dtos/bookingDtos';
 
@@ -35,34 +37,42 @@ interface LivePosition {
     speed: number;
     eta: number | null;
     nextStopName: string | null;
+    receivedAt: number;
 }
+
+// A live position this much older than the latest poll is out of date (the hub
+// went quiet); show the polled one instead of a frozen bus.
+const LIVE_STALE_MS = 15_000;
 
 // ─── ETA card ─────────────────────────────────────────────────────────────────
 
 function ETACard({
     eta,
+    hasPosition,
     nextStop,
     connectionState,
     onReconnect,
 }: {
     eta: number | null;
+    hasPosition: boolean;
     nextStop: string | null;
     connectionState: ConnectionState;
     onReconnect: () => void;
 }) {
+    const { t } = useTranslation();
     return (
         <View style={styles.etaCard}>
             {connectionState === 'reconnecting' && (
                 <View style={styles.reconnectRow}>
                     <ActivityIndicator size="small" color={Colors.semantic.warning} />
-                    <Text style={styles.reconnectText}>Reconnecting…</Text>
+                    <Text style={styles.reconnectText}>{t('tracking.reconnecting')}</Text>
                 </View>
             )}
             {connectionState === 'disconnected' && (
                 <View style={styles.reconnectRow}>
-                    <Text style={styles.disconnectText}>⚠️  Connection lost</Text>
+                    <Text style={styles.disconnectText}>⚠️  {t('tracking.lost')}</Text>
                     <Pressable onPress={onReconnect} style={styles.reconnectBtn} accessibilityRole="button">
-                        <Text style={styles.reconnectBtnText}>Reconnect</Text>
+                        <Text style={styles.reconnectBtnText}>{t('tracking.reconnect')}</Text>
                     </Pressable>
                 </View>
             )}
@@ -71,17 +81,19 @@ function ETACard({
                 <View style={{ flex: 1 }}>
                     {eta !== null ? (
                         <>
-                            <Text style={styles.etaLabel}>Arriving at your pickup in</Text>
-                            <Text style={styles.etaValue}>{eta} minutes</Text>
+                            <Text style={styles.etaLabel}>{t('tracking.arriving_in')}</Text>
+                            <Text style={styles.etaValue}>{t('tracking.minutes', { n: eta })}</Text>
                         </>
                     ) : (
-                        <Text style={styles.etaLabel}>Waiting for location update…</Text>
+                        <Text style={styles.etaLabel}>
+                            {hasPosition ? t('tracking.showing') : t('tracking.waiting')}
+                        </Text>
                     )}
                     {nextStop && (
-                        <Text style={styles.nextStop}>Next stop: {nextStop}</Text>
+                        <Text style={styles.nextStop}>{t('tracking.next_stop', { stop: nextStop })}</Text>
                     )}
                 </View>
-                <View style={[styles.liveDot, connectionState === 'connected' && styles.liveDotActive]} />
+                <View style={[styles.liveDot, connectionState === 'connected' && hasPosition && styles.liveDotActive]} />
             </View>
         </View>
     );
@@ -92,12 +104,13 @@ function ETACard({
 // (via MapErrorBoundary below) — the passenger doesn't need to know which.
 
 function MapUnavailable() {
+    const { t } = useTranslation();
     return (
         <View style={[styles.map, styles.mapUnavailable]}>
             <Text style={styles.mapUnavailableIcon}>🗺️</Text>
-            <Text style={styles.mapUnavailableText}>Live map unavailable</Text>
+            <Text style={styles.mapUnavailableText}>{t('tracking.no_map')}</Text>
             <Text style={styles.mapUnavailableSub}>
-                You can still see ETA and status updates below.
+                {t('tracking.no_map_sub')}
             </Text>
         </View>
     );
@@ -138,7 +151,10 @@ export default function TrackingScreen() {
         originCity?: string;
         destinationCity?: string;
     }>();
+    const { t } = useTranslation();
+    const [sosOpen, setSosOpen] = useState(false);
     const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+    const showUser  = useLocationPermission(isAuthenticated);
     const tripQuery = useTrip(id);
     const locQuery  = useTripLocation(id);
     const flow      = useBookingFlowStore();
@@ -152,43 +168,47 @@ export default function TrackingScreen() {
 
     // ── SignalR setup ──────────────────────────────────────────────────────────
     useEffect(() => {
+        if (!id) return;
         let mounted = true;
+        setLivePos(null); // never show another trip's bus
 
-        async function connect() {
-            try {
-                if (!mounted) return;
+        const hub = createTrackingHub();
 
-                const hub = await startTracking();
-
-                hub.onreconnecting(() => { if (mounted) setConnectionState('reconnecting'); });
-                hub.onreconnected(() =>  { if (mounted) setConnectionState('connected');    });
-                hub.onclose(() =>        { if (mounted) setConnectionState('disconnected'); });
-
-                hub.on('LocationUpdate', (data: {
-                    lat: number; lng: number; heading: number;
-                    speed?: number; eta?: number; nextStopName?: string;
-                }) => {
-                    if (!mounted) return;
-                    setLivePos({
-                        lat:          data.lat,
-                        lng:          data.lng,
-                        heading:      data.heading,
-                        speed:        data.speed ?? 0,
-                        eta:          data.eta ?? null,
-                        nextStopName: data.nextStopName ?? null,
-                    });
-                });
-
-                if (mounted) setConnectionState('connected');
-            } catch {
-                if (mounted) setConnectionState('disconnected');
-            }
+        // Connected but not subscribed gets no updates, so only report
+        // "connected" once the join succeeded.
+        async function join() {
+            await joinTrip(hub, id);
+            if (mounted) setConnectionState('connected');
+        }
+        function lost() {
+            if (mounted) setConnectionState('disconnected');
         }
 
-        void connect();
+        // Registered before start() so that no early update is missed.
+        hub.onreconnecting(() => { if (mounted) setConnectionState('reconnecting'); });
+        hub.onreconnected(() => { join().catch(lost); });
+        hub.onclose(lost);
+        hub.on('LocationUpdate', (data: {
+            lat: number; lng: number; heading: number;
+            speed?: number; eta?: number; nextStopName?: string;
+        } | null) => {
+            if (!mounted || !Number.isFinite(data?.lat) || !Number.isFinite(data?.lng)) return;
+            setLivePos({
+                lat:          data!.lat,
+                lng:          data!.lng,
+                heading:      data!.heading,
+                speed:        data!.speed ?? 0,
+                eta:          data!.eta ?? null,
+                nextStopName: data!.nextStopName ?? null,
+                receivedAt:   Date.now(),
+            });
+        });
+
+        hub.start().then(join).catch(lost);
+
         return () => {
             mounted = false;
-            void stopTracking();
+            hub.stop().catch(() => { /* already closed */ });
         };
     }, [id, reconnectAttempt]);
 
@@ -197,47 +217,38 @@ export default function TrackingScreen() {
         setReconnectAttempt((n) => n + 1);
     }
 
-    // ── Animate camera to bus position on each live update ────────────────────
+    // ── Merge live SignalR pos with polling fallback ───────────────────────────
+    const freshLive = livePos && locQuery.dataUpdatedAt - livePos.receivedAt < LIVE_STALE_MS
+        ? livePos
+        : null;
+    const position: TripLocationDTO | LivePosition | null = freshLive ?? locQuery.data ?? livePos;
+    const busLat = position?.lat;
+    const busLng = position?.lng;
+
+    // ── Animate camera to the bus whenever it moves (live or polled) ──────────
     useEffect(() => {
-        if (!livePos) return;
+        if (busLat === undefined || busLng === undefined) return;
         cameraRef.current?.flyTo({
-            center: [livePos.lng, livePos.lat],
+            center: [busLng, busLat],
             zoom: 14,
             duration: 800,
         });
-    }, [livePos]);
-
-    // ── Merge live SignalR pos with polling fallback ───────────────────────────
-    const position: TripLocationDTO | LivePosition | null = livePos ?? locQuery.data ?? null;
-
-    // ── SOS ───────────────────────────────────────────────────────────────────
-    // There is no backend SOS/emergency endpoint yet — this must never claim to
-    // have sent an alert it didn't actually send. The one thing this screen CAN
-    // do for real, with no backend change, is call the driver directly using the
-    // live trip data already loaded here.
-    function triggerSOS() {
-        const driverPhone = tripQuery.data?.driver?.phone;
-        Alert.alert(
-            '⚠️  Emergency',
-            driverPhone
-                ? "Adrash doesn't have an automatic emergency alert yet. You can call the driver directly right now."
-                : "Adrash doesn't have an automatic emergency alert yet. Please call local emergency services directly.",
-            [
-                { text: 'Cancel', style: 'cancel' },
-                ...(driverPhone
-                    ? [{
-                        text: 'Call driver',
-                        style: 'destructive' as const,
-                        onPress: () => void Linking.openURL(`tel:${driverPhone}`),
-                    }]
-                    : []),
-            ],
-        );
-    }
+    }, [busLat, busLng]);
 
     const trip    = tripQuery.data;
-    const pickup  = flow.selectedPickup;
-    const dropoff = flow.selectedDropoff;
+    // The booking flow may be about another trip than the one tracked here.
+    const isFlowTrip = flow.selectedTrip?.id === id;
+    const pickup  = isFlowTrip ? flow.selectedPickup : null;
+    const dropoff = isFlowTrip ? flow.selectedDropoff : null;
+
+    const from  = trip?.route?.originCity || originCity || '';
+    const to    = trip?.route?.destinationCity || destinationCity || '';
+    const plate = trip?.bus?.plateNumber;
+    const sosShareText = [
+        t('sos.share_message', { from, to }),
+        plate ? `🚌 ${plate}` : '',
+        position ? `📍 https://maps.google.com/?q=${position.lat},${position.lng}` : '',
+    ].filter(Boolean).join('\n');
 
     // Initial camera coordinate — bus if known, else pickup, else Addis Ababa
     const initialCoord: [number, number] = position
@@ -290,7 +301,7 @@ export default function TrackingScreen() {
                         />
 
                         {/* Passenger's own position, distinct from the bus/pickup/dropoff pins */}
-                        <MapLibreGL.UserLocation animated accuracy heading />
+                        {showUser && <MapLibreGL.UserLocation animated accuracy heading />}
 
                         {/* Route polyline */}
                         {routeGeoJSON && (
@@ -347,18 +358,20 @@ export default function TrackingScreen() {
             {/* ── Header overlay ── */}
             <SafeAreaView style={styles.headerOverlay} edges={['top']} pointerEvents="box-none">
                 <View style={styles.header} pointerEvents="auto">
-                    <Pressable onPress={() => router.back()} style={styles.backBtn}>
-                        <Text style={styles.back}>←</Text>
+                    <Pressable onPress={() => router.back()} style={styles.backBtn} accessibilityLabel={t('common.back')}>
+                        <Text style={styles.back}>{ARROWS.back}</Text>
                     </Pressable>
                     <View style={{ flex: 1 }}>
                         <Text style={styles.headerRoute}>
                             {trip?.route?.originCity ?? originCity ?? '…'}  →  {trip?.route?.destinationCity ?? destinationCity ?? '…'}
                         </Text>
-                        <Text style={styles.headerStatus}>{trip?.status ?? 'Loading…'}</Text>
+                        <Text style={styles.headerStatus}>
+                            {trip ? t(`trips.status.${trip.status}`, { defaultValue: trip.status }) : t('common.loading')}
+                        </Text>
                     </View>
                     <View style={styles.liveIndicator}>
-                        <View style={[styles.liveDotSmall, connectionState === 'connected' && styles.liveDotSmallActive]} />
-                        <Text style={styles.liveLabel}>LIVE</Text>
+                        <View style={[styles.liveDotSmall, connectionState === 'connected' && position !== null && styles.liveDotSmallActive]} />
+                        <Text style={styles.liveLabel}>{t('tracking.live')}</Text>
                     </View>
                 </View>
             </SafeAreaView>
@@ -367,24 +380,32 @@ export default function TrackingScreen() {
             <SafeAreaView style={styles.bottomPanel} edges={['bottom']} pointerEvents="box-none">
                 <View pointerEvents="auto">
                     <View style={styles.actionRow}>
-                        <Pressable style={styles.sosBtn} onPress={triggerSOS}>
+                        <Pressable style={styles.sosBtn} onPress={() => setSosOpen(true)} accessibilityRole="button">
                             <Text style={styles.sosBtnText}>🛡  SOS</Text>
                         </Pressable>
                     </View>
                     <ETACard
-                        eta={livePos?.eta ?? null}
-                        nextStop={livePos?.nextStopName ?? null}
+                        eta={freshLive?.eta ?? null}
+                        hasPosition={position !== null}
+                        nextStop={freshLive?.nextStopName ?? null}
                         connectionState={connectionState}
                         onReconnect={handleManualReconnect}
                     />
                 </View>
             </SafeAreaView>
 
+            <SosSheet
+                visible={sosOpen}
+                onClose={() => setSosOpen(false)}
+                driverPhone={trip?.driver?.phone}
+                shareText={sosShareText}
+            />
+
             {/* ── Loading overlay ── */}
             {tripQuery.isLoading && (
                 <View style={styles.loadingOverlay}>
                     <ActivityIndicator size="large" color={Colors.brand.primary} />
-                    <Text style={styles.loadingText}>Connecting to bus…</Text>
+                    <Text style={styles.loadingText}>{t('tracking.connecting')}</Text>
                 </View>
             )}
         </View>

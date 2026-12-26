@@ -1,9 +1,8 @@
-// Shared Gregorian ⇄ Ethiopian calendar conversion + locale name tables.
-// Single source of truth so the search date picker and any other screen that
-// shows a date (booking summary, confirmation, trip cards, ...) agree on
-// month names, weekday abbreviations, and the GC/EC conversion math.
-//
-// Verified: May 9 2026 GC = Ginbot 1 2018 EC; May 27 2026 GC = Ginbot 19 2018 EC
+// Gregorian → Ethiopian calendar conversion, the Ethiopian clock, and the day,
+// month and period names of every app language. Single source for the search
+// date picker and every screen that shows a date.
+
+import type { Language } from '../types';
 
 export interface EthiopianDate {
     year:  number;
@@ -11,7 +10,7 @@ export interface EthiopianDate {
     day:   number;
 }
 
-const ETH_EPOCH = 1724221; // JDN of 1 Meskerem 1 EC
+const ETH_EPOCH = 1724221; // Julian day number of 1 Meskerem 1
 
 function gregorianToJDN(y: number, m: number, d: number): number {
     const a = Math.floor((14 - m) / 12);
@@ -28,51 +27,18 @@ function gregorianToJDN(y: number, m: number, d: number): number {
     );
 }
 
-function jdnToEth(jdn: number): EthiopianDate {
-    const J = jdn - ETH_EPOCH;
-    const r = J % 1461;
-    const n = r % 365 + 365 * Math.floor(r / 1460);
-    return {
-        year:  4 * Math.floor(J / 1461) + Math.floor(r / 365) - Math.floor(r / 1460) + 1,
-        month: Math.floor(n / 30) + 1,
-        day:   (n % 30) + 1,
-    };
-}
-
-export function dateToEthiopian(date: Date): EthiopianDate {
-    return jdnToEth(gregorianToJDN(date.getFullYear(), date.getMonth() + 1, date.getDate()));
-}
-
-// ── Locale name tables ────────────────────────────────────────────────────────
-
-export const ETH_MONTHS = [
-    'መስከረም', 'ጥቅምት', 'ኅዳር', 'ታኅሣሥ', 'ጥር', 'የካቲት',
-    'መጋቢት', 'ሚያዝያ', 'ግንቦት', 'ሰኔ', 'ሐምሌ', 'ነሐሴ', 'ጳጉሜ',
-];
-
-export const GREG_MONTHS_SHORT_EN = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-export const GREG_MONTHS_FULL_EN  = ['January','February','March','April','May','June','July','August','September','October','November','December'];
-export const GREG_MONTHS_OM       = ['Amajjii','Guraandhala','Bitootessa','Elba','Caamsa','Waxabajjii','Adoolessa','Hagayya','Fuulbana','Onkoloolessa','Sadaasa','Muddee'];
-
-export const DOW_EN = ['Su','Mo','Tu','We','Th','Fr','Sa'];
-export const DOW_AM = ['እሑ','ሰኞ','ማክ','ረቡ','ሐሙ','ዓር','ቅዳ'];
-export const DOW_OM = ['Di','Wi','Qi','Ro','Ka','Ji','Sa'];
-
-/** Explicit calendar-system tag — the same numeric day means a different date
- *  depending on whether it's read as Ethiopian or Gregorian, so this is never
- *  left implicit anywhere a date is displayed. */
-export function calendarTag(lang: string): string {
-    return lang === 'am' ? 'ኢ.አ.' : 'GC';
+/** Leap years (6-day Pagume) are those where year % 4 === 3, e.g. 2015, 2019. */
+export function toEthiopian(y: number, m: number, d: number): EthiopianDate {
+    const days = gregorianToJDN(y, m, d) - ETH_EPOCH;
+    const year = Math.floor((4 * days + 1463) / 1461);
+    const dayOfYear = days - (365 * (year - 1) + Math.floor(year / 4));
+    return { year, month: Math.floor(dayOfYear / 30) + 1, day: (dayOfYear % 30) + 1 };
 }
 
 // ── Ethiopian clock ────────────────────────────────────────────────────────
-// 4 periods, each covering 6 Gregorian hours:
-//   ጥዋት (morning)  Greg 06–11 → Eth 12,1,2,3,4,5
-//   ቀን   (daytime)  Greg 12–17 → Eth 6,7,8,9,10,11
-//   ምሽት  (evening)  Greg 18–23 → Eth 12,1,2,3,4,5
-//   ሌሊት  (night)    Greg 00–05 → Eth 6,7,8,9,10,11
-
-export const ETH_AM_PERIODS = ['ጥዋት', 'ቀን', 'ምሽት', 'ሌሊት'] as const;
+// The day starts at 6:00: 7:00 is "1 o'clock in the morning".
+//   morning 06–11 → 12,1,2,3,4,5     daytime 12–17 → 6–11
+//   evening 18–23 → 12,1,2,3,4,5     night   00–05 → 6–11
 
 export function greg24ToEthPeriod(h: number): number {
     if (h >= 6  && h < 12) return 0;
@@ -87,4 +53,63 @@ export function greg24ToEthHour(h: number): number {
 
 export function greg24To12h(h: number): number {
     return h % 12 || 12;
+}
+
+// ── Names per language ────────────────────────────────────────────────────────
+
+export interface CalendarNames {
+    /** Dates in the Ethiopian calendar and times on the Ethiopian clock. */
+    ethiopian: boolean;
+    /** Always shown with a date: the same numbers mean another day in the other calendar. */
+    tag:     string;
+    days:    readonly string[]; // Sunday first
+    months:  readonly string[];
+    /** [before noon, after noon], or the four Ethiopian ones. */
+    periods: readonly string[];
+    comma:   string;
+}
+
+const MONTHS_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+const NAMES: Record<Language, CalendarNames> = {
+    en: {
+        ethiopian: false, tag: 'GC', comma: ', ',
+        days: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
+        months: MONTHS_EN,
+        periods: ['AM', 'PM'],
+    },
+    am: {
+        ethiopian: true, tag: 'ኢ.አ.', comma: '፣ ',
+        days: ['እሑድ', 'ሰኞ', 'ማክሰ', 'ረቡዕ', 'ሐሙስ', 'ዓርብ', 'ቅዳሜ'],
+        months: ['መስከረም', 'ጥቅምት', 'ኅዳር', 'ታኅሣሥ', 'ጥር', 'የካቲት', 'መጋቢት', 'ሚያዝያ', 'ግንቦት', 'ሰኔ', 'ሐምሌ', 'ነሐሴ', 'ጳጉሜ'],
+        periods: ['ጥዋት', 'ቀን', 'ምሽት', 'ሌሊት'],
+    },
+    ti: {
+        ethiopian: true, tag: 'ኢ.አ.', comma: '፣ ',
+        days: ['ሰንበት', 'ሰኑይ', 'ሰሉስ', 'ረቡዕ', 'ሓሙስ', 'ዓርቢ', 'ቀዳም'],
+        months: ['መስከረም', 'ጥቅምቲ', 'ሕዳር', 'ታሕሳስ', 'ጥሪ', 'ለካቲት', 'መጋቢት', 'ሚያዝያ', 'ግንቦት', 'ሰነ', 'ሓምለ', 'ነሓሰ', 'ጳጉሜን'],
+        periods: ['ንጉሆ', 'ቀትሪ', 'ምሸት', 'ለይቲ'],
+    },
+    om: {
+        ethiopian: false, tag: 'GC', comma: ', ',
+        days: ['Dil', 'Wix', 'Qib', 'Rob', 'Kam', 'Jim', 'San'],
+        months: ['Amajjii', 'Guraandhala', 'Bitootessa', 'Elba', 'Caamsa', 'Waxabajjii', 'Adoolessa', 'Hagayya', 'Fuulbana', 'Onkoloolessa', 'Sadaasa', 'Muddee'],
+        periods: ['ganama', 'galgala'],
+    },
+    so: {
+        ethiopian: false, tag: 'GC', comma: ', ',
+        days: ['Axd', 'Isn', 'Tal', 'Arb', 'Kha', 'Jim', 'Sab'],
+        months: ['Jan', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Lul', 'Ogs', 'Seb', 'Okt', 'Nof', 'Dis'],
+        periods: ['GH', 'GD'],
+    },
+    ar: {
+        ethiopian: false, tag: 'م', comma: '، ',
+        days: ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'],
+        months: ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'],
+        periods: ['ص', 'م'],
+    },
+};
+
+export function calendarNames(lang: string | undefined): CalendarNames {
+    return NAMES[(lang ?? '').split('-')[0] as Language] ?? NAMES.en;
 }

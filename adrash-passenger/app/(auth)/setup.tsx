@@ -4,7 +4,6 @@
 
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { router } from 'expo-router';
 import {
     ActivityIndicator,
     Pressable,
@@ -16,9 +15,12 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Colors, Spacing, BorderRadius } from '../../src/constants';
 import { useAuthStore } from '../../src/features/auth/store/authStore';
+import { enterApp, stillNeedsAgreement } from '../../src/features/agreements/afterSignIn';
 import { apiClient } from '../../src/api/client';
 import { ENDPOINTS } from '../../src/api/endpoints';
 import { storeTokens } from '../../src/features/auth/utils/token';
+import { errorMessage } from '../../src/features/passenger-booking/utils/errors';
+import { normalizeTokenPair } from '../../src/features/auth/utils/tokenPair';
 import type { ApiResponse, SetupProfileResponse, SetupProfileCommand } from '../../src/api/types';
 
 export default function SetupScreen() {
@@ -51,18 +53,13 @@ export default function SetupScreen() {
             );
 
             if (!res.data.success || !res.data.data) {
-                throw new Error(res.data.errors?.[0] ?? 'Setup failed');
+                throw new Error(res.data.errors?.[0] ?? t('errors.generic'));
             }
 
             const { user, tokens, agreementRequired } = res.data.data;
 
-            if (tokens) {
-                await storeTokens({
-                    accessToken: tokens.accessToken,
-                    refreshToken: tokens.refreshToken,
-                    expiresIn: tokens.expiresIn,
-                });
-            }
+            const newTokens = normalizeTokenPair(tokens);
+            if (newTokens) await storeTokens(newTokens);
 
             setUser({
                 id: user.id,
@@ -73,16 +70,9 @@ export default function SetupScreen() {
             });
             setAuthenticated(true);
 
-            if (agreementRequired) {
-                router.replace({
-                    pathname: '/(auth)/agreement',
-                    params: { reaccept: '1', next: 'tabs' },
-                });
-            } else {
-                router.replace('/(tabs)');
-            }
+            enterApp(await stillNeedsAgreement(agreementRequired));
         } catch (e: unknown) {
-            setError(e instanceof Error ? e.message : 'Something went wrong. Please try again.');
+            setError(errorMessage(e));
         } finally {
             setLoading(false);
         }

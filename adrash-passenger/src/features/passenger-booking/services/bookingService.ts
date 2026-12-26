@@ -1,4 +1,6 @@
 import type { CreateBookingDTO, PassengerDetailDTO, PickupLocationDTO, StopDTO } from '../dtos/bookingDtos';
+import type { RewardsBalanceDto } from '@/api/types';
+import i18n from '@/lib/i18n';
 import { bookingRepository } from '../repositories/bookingRepository';
 import { routeService } from './routeService';
 
@@ -16,10 +18,32 @@ export function normalizePhone(raw: string): string {
     if (/^[79]\d{8}$/.test(s))     return `+251${s}`;
     return raw.trim();
 }
+function round2(n: number): number {
+    return Math.round(n * 100) / 100;
+}
+
 export class BookingService {
-  validatePassenger(p: PassengerDetailDTO) { if (!p.fullName.trim()) return 'Passenger full name is required.'; if (!ETH_PHONE.test(p.phone)) return 'Use a valid Ethiopian phone number.'; if (!p.nextOfKinName.trim()) return 'Next-of-kin name is required.'; if (!ETH_PHONE.test(p.nextOfKinPhone)) return 'Use a valid next-of-kin Ethiopian phone number.'; return null; }
-  validateBooking(input: CreateBookingDTO, pickup: PickupLocationDTO | null, dropoff: StopDTO | null, stops: StopDTO[]) { if (input.seatNumbers.length === 0) return 'Select at least one seat.'; if (input.seatNumbers.length !== input.passengerDetails.length) return 'Passenger count must match selected seats.'; if (!pickup || pickup.id !== input.pickupLocationId) return 'Pickup location must belong to this route.'; if (!routeService.isDownstream(pickup, dropoff, stops)) return 'Dropoff must be downstream of pickup.'; const bad = input.passengerDetails.map((p) => this.validatePassenger(p)).find(Boolean); return bad ?? null; }
-  calculateFare(seatCount: number, pointsToRedeem: number, farePerSeat = 650) { const subtotal = seatCount * farePerSeat; const serviceFee = Math.round(subtotal * 0.03); const rewardsDiscount = Math.min(pointsToRedeem, subtotal); return { subtotal, serviceFee, rewardsDiscount, total: subtotal + serviceFee - rewardsDiscount }; }
+  validatePassenger(p: PassengerDetailDTO) { if (!p.fullName.trim()) return i18n.t('booking.passengers.name_required'); if (!ETH_PHONE.test(p.phone)) return i18n.t('booking.passengers.invalid_phone'); if (!p.nextOfKinName.trim()) return i18n.t('booking.passengers.kin_name_required'); if (!ETH_PHONE.test(p.nextOfKinPhone)) return i18n.t('booking.passengers.kin_phone_invalid'); return null; }
+  validateBooking(input: CreateBookingDTO, pickup: PickupLocationDTO | null, dropoff: StopDTO | null, stops: StopDTO[]) { if (input.seatNumbers.length === 0) return i18n.t('booking.summary.check_seats'); if (input.seatNumbers.length !== input.passengerDetails.length) return i18n.t('booking.summary.check_seats'); if (!pickup || pickup.id !== input.pickupLocationId) return i18n.t('booking.summary.stops_invalid'); if (!routeService.isDownstream(pickup, dropoff, stops)) return i18n.t('booking.summary.stops_invalid'); const bad = input.passengerDetails.map((p) => this.validatePassenger(p)).find(Boolean); return bad ?? null; }
+  // The API's fare already includes Adrash's fee, so nothing is added to it.
+  calculateFare(seatCount: number, farePerSeat: number, discountEtb: number) {
+      const subtotal = round2(seatCount * farePerSeat);
+      const rewardsDiscount = Math.min(discountEtb, subtotal);
+      return { subtotal, rewardsDiscount, total: round2(subtotal - rewardsDiscount) };
+  }
+
+  // The API takes POINTS, not birr. The rate comes from the balance itself
+  // (e.g. 480 points worth ETB 48). `fareEtb` caps it at the price of the trip.
+  // Returns 0 points when the server's minimum isn't reached.
+  redeemable(balance: RewardsBalanceDto | undefined, fareEtb?: number): { points: number; etb: number } {
+      const none = { points: 0, etb: 0 };
+      if (!balance || !(balance.pointsBalance > 0) || !(balance.etbEquivalent > 0)) return none;
+      const pointsPerEtb = balance.pointsBalance / balance.etbEquivalent;
+      const cap = fareEtb == null ? Infinity : Math.floor(round2(fareEtb * pointsPerEtb));
+      const points = Math.min(balance.pointsBalance, cap);
+      if (points <= 0 || points < balance.minRedemptionPoints) return none;
+      return { points, etb: round2(points / pointsPerEtb) };
+  }
   create(input: CreateBookingDTO, idempotencyKey?: string, signal?: AbortSignal) { return bookingRepository.create(input, idempotencyKey, signal); }
 }
 export const bookingService = new BookingService();

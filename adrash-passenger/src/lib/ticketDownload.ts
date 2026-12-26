@@ -6,9 +6,12 @@ import * as Print        from 'expo-print';
 import * as Sharing      from 'expo-sharing';
 import { Paths, File, Directory } from 'expo-file-system';
 import qrcode             from 'qrcode-generator';
+import i18n               from './i18n';
+import { ethiopiaDate }   from './ethiopiaTime';
+import { isRtlLanguage }  from './rtl';
 
 function slugify(s: string): string {
-    return (s ?? '').replace(/\s+/g, '').replace(/[^a-zA-Z0-9]/g, '').slice(0, 16) || 'Ticket';
+    return (s ?? '').replace(/\s+/g, '').replace(/[^\p{L}\p{N}]/gu, '').slice(0, 16) || 'Ticket';
 }
 
 // The booking reference is already the unique, human-meaningful ID printed
@@ -19,10 +22,7 @@ function slugify(s: string): string {
 // used an in-session counter (reset to 1 every app launch) that looked like
 // a meaningless random number and had no relationship to the actual ticket.
 function buildStem(bookingRef: string, passengerLabel: string, origin: string, destination: string): string {
-    const now = new Date();
-    const d = String(now.getFullYear())
-            + String(now.getMonth() + 1).padStart(2, '0')
-            + String(now.getDate()).padStart(2, '0');
+    const d = ethiopiaDate().replace(/-/g, '');
     return `Adrash_${slugify(bookingRef)}_${slugify(passengerLabel)}_${slugify(origin)}-to-${slugify(destination)}_${d}`;
 }
 
@@ -35,6 +35,8 @@ function withName(tmpUri: string, stem: string, ext: 'jpg' | 'pdf'): string {
         ticketsDir.create();
     }
     const dest = new File(ticketsDir, `${stem}.${ext}`);
+    // Saving the same ticket again: copying onto an existing file fails.
+    if (dest.exists) dest.delete();
     new File(tmpUri).copy(dest);
     return dest.uri;
 }
@@ -80,6 +82,8 @@ export interface TicketData {
      *  (booking not yet Confirmed) — never fall back to a plaintext
      *  reference here, since that's forgeable. */
     qrCode:              string | null;
+    /** The code covers the whole group, not just this passenger. */
+    qrShared:            boolean;
     origin:             string;
     destination:        string;
     departureTime:      string;
@@ -116,7 +120,7 @@ export async function saveTicketAsImage(
             });
         }
     } catch {
-        Alert.alert('Error', 'Could not capture ticket image. Please try again.');
+        Alert.alert(i18n.t('common.error'), i18n.t('ticket.image_failed'));
         throw new Error('capture_failed');
     }
 }
@@ -136,7 +140,7 @@ export async function saveTicketAsPDF(data: TicketData): Promise<void> {
             });
         }
     } catch {
-        Alert.alert('Error', 'Could not generate PDF. Please try again.');
+        Alert.alert(i18n.t('common.error'), i18n.t('ticket.pdf_failed'));
         throw new Error('pdf_failed');
     }
 }
@@ -154,27 +158,31 @@ function infoRow(label: string, value: string): string {
 
 export function buildReceiptHtml(d: TicketData): string {
     const isGroup = d.passengerCount > 1;
+    const lang = i18n.language;
+    const t = (key: string, options?: Record<string, unknown>) => esc(i18n.t(key, options ?? {}));
+    const group = isGroup ? ` · ${t('ticket.group_total')}` : '';
 
     const fareRows = [
         d.subtotal > 0
-            ? infoRow(`Fare (${d.passengerCount} seat${d.passengerCount !== 1 ? 's' : ''})`,
+            ? infoRow(`${i18n.t('ticket.fare_label')} · ${i18n.t('common.seats_n', { n: d.passengerCount })}`,
                       `ETB ${d.subtotal.toFixed(2)}`)
             : '',
         d.serviceFee > 0
-            ? infoRow('Service fee', `ETB ${d.serviceFee.toFixed(2)}`)
+            ? infoRow(i18n.t('booking.summary.service_fee'), `ETB ${d.serviceFee.toFixed(2)}`)
             : '',
         d.rewardsDiscount > 0
-            ? `<div class="row"><span class="lbl">Rewards discount</span>`
+            ? `<div class="row"><span class="lbl">${t('ticket.rewards_discount')}</span>`
             + `<span class="val green">&#8722;ETB ${d.rewardsDiscount.toFixed(2)}</span></div>`
             : '',
     ].filter(Boolean).join('');
 
     return `<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8">
+<html lang="${lang}" dir="${isRtlLanguage(lang) ? 'rtl' : 'ltr'}"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Adrash Receipt — ${esc(d.bookingRef)}${isGroup ? ` — ${esc(d.passengerName)}` : ''}</title>
+<title>Adrash — ${esc(d.bookingRef)}${isGroup ? ` — ${esc(d.passengerName)}` : ''}</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
+[dir=rtl] *{letter-spacing:0!important}
 body{font-family:-apple-system,Helvetica Neue,Arial,sans-serif;background:#F4F8FB;padding:20px;color:#111}
 .wrap{max-width:560px;margin:0 auto;background:#fff;border-radius:16px;overflow:hidden;
       box-shadow:0 4px 24px rgba(0,0,0,.13)}
@@ -191,7 +199,7 @@ body{font-family:-apple-system,Helvetica Neue,Arial,sans-serif;background:#F4F8F
          background:#E8F2FA;padding:14px 28px;border-bottom:1px solid #CFE3F2}
 .ref-l{font-size:10px;font-weight:700;color:#0C3A5C;letter-spacing:1.2px;text-transform:uppercase}
 .ref-v{font-size:20px;font-weight:900;color:#0C3A5C;font-family:monospace;letter-spacing:2px;margin-top:3px}
-.purch{text-align:right}
+.purch{text-align:end}
 .purch-l{font-size:10px;font-weight:700;color:#888;letter-spacing:1px;text-transform:uppercase}
 .purch-v{font-size:12px;font-weight:600;color:#333;margin-top:3px}
 .route-bar{text-align:center;padding:18px 28px;background:#F4F8FB;border-bottom:1px solid #E1EDF5}
@@ -204,8 +212,8 @@ body{font-family:-apple-system,Helvetica Neue,Arial,sans-serif;background:#F4F8F
 .row{display:flex;justify-content:space-between;align-items:flex-start;
      padding:5px 0;border-bottom:1px solid #f5f5f5}
 .row:last-child{border-bottom:none}
-.lbl{font-size:13px;color:#777;flex-shrink:0;margin-right:12px}
-.val{font-size:13px;font-weight:600;color:#111;text-align:right;word-break:break-word}
+.lbl{font-size:13px;color:#777;flex-shrink:0;margin-inline-end:12px}
+.val{font-size:13px;font-weight:600;color:#111;text-align:end;word-break:break-word}
 .green{color:#16a34a}
 .qr-section{padding:22px 28px;text-align:center;background:#fff}
 .qr-prompt{font-size:12px;color:#6B7280;font-weight:600;margin-top:10px}
@@ -227,18 +235,18 @@ body{font-family:-apple-system,Helvetica Neue,Arial,sans-serif;background:#F4F8F
 <div class="hdr">
   <div class="brand">ADRASH</div>
   <div class="brand-am">አድራሽ</div>
-  <div class="hdr-sub">Official Travel Receipt</div>
-  <div class="badge">&#10003;&nbsp;&nbsp;BOOKING CONFIRMED</div>
-  ${isGroup ? `<div class="group-badge">Passenger ${d.passengerIndex} of ${d.passengerCount}</div>` : ''}
+  <div class="hdr-sub">${t('ticket.official')}</div>
+  <div class="badge">&#10003;&nbsp;&nbsp;${t('ticket.confirmed')}</div>
+  ${isGroup ? `<div class="group-badge">${t('common.passenger_of', { n: d.passengerIndex, total: d.passengerCount })}</div>` : ''}
 </div>
 
 <div class="ref-bar">
   <div>
-    <div class="ref-l">Booking Reference</div>
+    <div class="ref-l">${t('common.booking_ref')}</div>
     <div class="ref-v">${esc(d.bookingRef)}</div>
   </div>
   <div class="purch">
-    <div class="purch-l">Purchased</div>
+    <div class="purch-l">${t('ticket.purchased')}</div>
     <div class="purch-v">${esc(d.purchasedAt)}</div>
   </div>
 </div>
@@ -249,51 +257,51 @@ body{font-family:-apple-system,Helvetica Neue,Arial,sans-serif;background:#F4F8F
 
 <div class="passenger-bar">
   <div class="passenger-name">${esc(d.passengerName)}</div>
-  <div class="passenger-seat">Seat ${esc(d.seat)}</div>
+  <div class="passenger-seat">${t('booking.passengers.seat_label', { number: d.seat })}</div>
 </div>
 
 <div class="qr-section">
   ${d.qrCode
       ? qrToSvg(d.qrCode, 180)
-      : '<div class="qr-pending">QR code not ready yet<br>Check back shortly</div>'}
-  <div class="qr-prompt">This passenger's own boarding pass — show at boarding</div>
+      : `<div class="qr-pending">${t('ticket.qr_pending')}</div>`}
+  <div class="qr-prompt">${t(d.qrShared ? 'trips.group_qr' : 'ticket.own_pass')}</div>
 </div>
 
 <div class="sec">
-  <div class="sec-t">Trip Details</div>
-  ${infoRow('Departure', d.departureTime)}
-  ${infoRow('Departure (Ethiopian)', d.departureEthiopian)}
-  ${d.driverName ? infoRow('Driver', d.driverName) : ''}
-  ${d.busLabel   ? infoRow('Vehicle', d.busLabel)  : ''}
+  <div class="sec-t">${t('ticket.trip_details')}</div>
+  ${infoRow(i18n.t('common.departure'), d.departureTime)}
+  ${infoRow(i18n.t('ticket.departure_ethiopian'), d.departureEthiopian)}
+  ${d.driverName ? infoRow(i18n.t('common.driver'), d.driverName) : ''}
+  ${d.busLabel   ? infoRow(i18n.t('common.vehicle'), d.busLabel)  : ''}
 </div>
 
 <div class="sec">
-  <div class="sec-t">Boarding</div>
-  ${infoRow('Pickup point', d.pickup)}
-  ${infoRow('Drop-off', d.dropoff)}
+  <div class="sec-t">${t('common.boarding')}</div>
+  ${infoRow(i18n.t('common.pickup_point'), d.pickup)}
+  ${infoRow(i18n.t('common.dropoff'), d.dropoff)}
 </div>
 
 <div class="fare-sec">
-  <div class="sec-t">${isGroup ? `Fare Breakdown — Group total (${d.passengerCount} passengers)` : 'Fare Breakdown'}</div>
+  <div class="sec-t">${t('ticket.fare')}${group}</div>
   ${fareRows}
   <div class="total-row">
-    <span class="total-lbl">${isGroup ? 'TOTAL PAID (WHOLE GROUP)' : 'TOTAL PAID'}</span>
+    <span class="total-lbl">${t('ticket.total_paid')}${group}</span>
     <span class="total-val">ETB ${d.totalFare.toFixed(2)}</span>
   </div>
-  ${isGroup ? infoRow('Paid together as', 'One transaction') : ''}
+  ${isGroup ? `<div class="row"><span class="lbl">${t('ticket.paid_together')}</span></div>` : ''}
 </div>
 
 <div class="sec">
-  <div class="sec-t">Payment</div>
-  ${infoRow('Method', d.paymentMethod)}
-  <div class="row"><span class="lbl">Status</span><span class="val">&#10003; Confirmed</span></div>
+  <div class="sec-t">${t('ticket.payment')}</div>
+  ${infoRow(i18n.t('ticket.method'), d.paymentMethod)}
+  <div class="row"><span class="lbl">${t('ticket.status')}</span><span class="val">&#10003; ${t('trips.status.Confirmed')}</span></div>
 </div>
 
 <div class="foot">
   <div class="foot-t">
-    This is ${esc(d.passengerName)}'s official Adrash digital travel receipt.<br>
-    Present this QR code or the booking reference when boarding.<br>
-    Ref: ${esc(d.bookingRef)} &nbsp;&#183;&nbsp; ${esc(d.purchasedAt)}
+    ${t('ticket.footer', { name: d.passengerName })}<br>
+    ${t('ticket.footer_show')}<br>
+    ${t('common.ref')}: ${esc(d.bookingRef)} &nbsp;&#183;&nbsp; ${esc(d.purchasedAt)}
   </div>
   <div class="foot-b">ADRASH &nbsp;&#183;&nbsp; አድራሽ &nbsp;&#183;&nbsp; adrash.et</div>
 </div>

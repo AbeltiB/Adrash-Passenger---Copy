@@ -26,9 +26,11 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Colors, Spacing, BorderRadius } from '../../src/constants';
 import { useAuthStore } from '../../src/features/auth/store/authStore';
+import { errorMessage } from '../../src/features/passenger-booking/utils/errors';
+import { ARROWS, LTR } from '../../src/lib/rtl';
 import { usePinVerify } from '../../src/features/auth/hooks/usePinVerify';
 import { useOtpSend } from '../../src/features/auth/hooks/useOtpSend';
-import { PIN_LOGIN_ENABLED, isTestLoginNumber } from '../../src/features/auth/config';
+import { PIN_LOGIN_ENABLED, isShortLoginId } from '../../src/features/auth/config';
 import {
     clearAllSecureData,
     getDevicePhone,
@@ -41,16 +43,15 @@ const PIN_LENGTH = 6;
 
 function normalisePhone(raw: string): string {
     const digits = raw.replace(/\D/g, '');
-    // Test/reviewer accounts are sent exactly as typed — they aren't real
-    // Ethiopian numbers, so the usual +251 normalisation doesn't apply.
-    if (isTestLoginNumber(digits)) return digits;
+    // Not a phone number, so sent exactly as typed.
+    if (isShortLoginId(digits)) return digits;
     const local  = digits.startsWith('0') ? digits.slice(1) : digits;
     return `+251${local}`;
 }
 
 function isValidEthiopianPhone(raw: string): boolean {
     const digits = raw.replace(/\D/g, '');
-    return /^(09|9|07|7)\d{8}$/.test(digits) || isTestLoginNumber(digits);
+    return /^(09|9|07|7)\d{8}$/.test(digits) || isShortLoginId(digits);
 }
 
 function displayPhone(raw: string): string {
@@ -59,20 +60,11 @@ function displayPhone(raw: string): string {
     return `${digits.slice(0, 4)} ${digits.slice(4)}`;
 }
 
-function getErrorMessage(error: unknown): string {
-    if (error && typeof error === 'object' && 'response' in error) {
-        const res = (error as { response?: { data?: { message?: string } } }).response;
-        return res?.data?.message ?? 'Incorrect PIN. Please try again.';
-    }
-    if (error instanceof Error) return error.message;
-    return 'Something went wrong. Please try again.';
-}
-
 // ─── PIN dots ─────────────────────────────────────────────────────────────────
 
 function PinDots({ filled, hasError }: { filled: number; hasError: boolean }) {
     return (
-        <View style={dotStyles.row}>
+        <View style={[dotStyles.row, LTR]}>
             {Array.from({ length: PIN_LENGTH }).map((_, i) => (
                 <View
                     key={i}
@@ -103,11 +95,12 @@ function NumPad({ onPress, onDelete, disabled }: {
     onDelete: () => void;
     disabled: boolean;
 }) {
+    const { t } = useTranslation();
     // Explicit rows guarantee 3 columns on every screen size without
     // relying on flexWrap floating-point rounding.
     const rows: string[][] = [['1','2','3'],['4','5','6'],['7','8','9'],['','0','⌫']];
     return (
-        <View style={padStyles.grid}>
+        <View style={[padStyles.grid, LTR]}>
             {rows.map((row, ri) => (
                 <View key={ri} style={padStyles.row}>
                     {row.map((k, ki) => {
@@ -122,7 +115,7 @@ function NumPad({ onPress, onDelete, disabled }: {
                                     disabled && padStyles.keyDisabled,
                                 ]}
                                 onPress={() => !disabled && (isDel ? onDelete() : onPress(k))}
-                                accessibilityLabel={isDel ? 'Delete' : k}
+                                accessibilityLabel={isDel ? t('common.delete') : k}
                             >
                                 <Text style={[padStyles.keyText, isDel && padStyles.deleteText]}>{k}</Text>
                             </Pressable>
@@ -205,7 +198,7 @@ export default function PhoneLoginScreen() {
                 {
                     onSuccess: () =>
                         router.replace({ pathname: '/(auth)/otp', params: { phone: normalised } }),
-                    onError: (err) => setErrorMsg(getErrorMessage(err)),
+                    onError: (err) => setErrorMsg(errorMessage(err)),
                 },
             );
         }
@@ -241,7 +234,7 @@ export default function PhoneLoginScreen() {
                         }
                     },
                     onError: (error) => {
-                        setErrorMsg(getErrorMessage(error));
+                        setErrorMsg(errorMessage(error));
                         const nextAttempts = attempts + 1;
                         setAttempts(nextAttempts);
                         setHasError(true);
@@ -284,7 +277,7 @@ export default function PhoneLoginScreen() {
             {
                 onSuccess: () =>
                     router.replace({ pathname: '/(auth)/otp', params: { phone: normalised } }),
-                onError: (err) => setErrorMsg(getErrorMessage(err)),
+                onError: (err) => setErrorMsg(errorMessage(err)),
             },
         );
     }, [rawPhone, sendOtp]);
@@ -315,7 +308,7 @@ export default function PhoneLoginScreen() {
                     <Text style={styles.subtitle}>{t('auth.phone_login.phone_subtitle')}</Text>
 
                     {/* Phone input */}
-                    <View style={styles.inputRow}>
+                    <View style={[styles.inputRow, LTR]}>
                         <View style={styles.flagBox}>
                             <Text style={styles.flag}>🇪🇹</Text>
                             <Text style={styles.flagCode}>+251</Text>
@@ -369,7 +362,7 @@ export default function PhoneLoginScreen() {
                 onPress={() => { setStep('phone'); setPin(''); setErrorMsg(''); }}
                 disabled={pinPending}
             >
-                <Text style={styles.backText}>← Back</Text>
+                <Text style={styles.backText}>{ARROWS.back} {t('common.back')}</Text>
             </Pressable>
 
             <View style={styles.content}>
@@ -396,7 +389,7 @@ export default function PhoneLoginScreen() {
                 ) : null}
                 {attempts > 0 && attempts < 5 ? (
                     <Text style={styles.errorText}>
-                        {5 - attempts} attempt{5 - attempts !== 1 ? 's' : ''} remaining
+                        {t('auth.phone_login.attempts_left', { n: 5 - attempts })}
                     </Text>
                 ) : null}
 

@@ -1,9 +1,10 @@
 // app/(auth)/agreement.tsx
 //
 // Three modes:
-//   1. First-time onboarding  — from splash → after accept goes to /(auth)/phone (OTP)
+//   1. First-time onboarding  — from splash → after accept goes to /(auth)/phone (OTP).
+//      Nobody is signed in yet, so the acceptance is sent after sign-in (afterSignIn.ts).
 //   2. Re-accept (mid-session 403) — params: { reaccept: '1' }
-//      → after accept, router.back() returns to wherever the 403 fired
+//      → after accept, opens the tabs with fresh data
 //   3. Re-accept after returning-user login — params: { reaccept: '1' }
 //      → same as above; phone-login already authenticated the user
 
@@ -24,15 +25,12 @@ import {
     useAcceptAgreement,
     useCurrentAgreement,
 } from '../../src/features/agreements/hooks/useAgreements';
+import { rememberAgreement } from '../../src/features/agreements/afterSignIn';
 import { useAuthStore } from '../../src/features/auth/store/authStore';
 import { markAgreementAccepted } from '../../src/api/client';
+import { queryClient } from '../../src/lib/queryClient';
+import { formatDateForLang, safeFormat } from '../../src/utils/date';
 import { useLogout } from '../../src/features/auth/hooks/useLogout';
-
-function formatDate(iso: string): string {
-    return new Date(iso).toLocaleDateString(undefined, {
-        year: 'numeric', month: 'long', day: 'numeric',
-    });
-}
 
 function decodeAgreementContent(content: string): string {
     return content
@@ -52,7 +50,7 @@ function decodeAgreementContent(content: string): string {
 }
 
 export default function AgreementScreen() {
-    const { t } = useTranslation();
+    const { t, i18n } = useTranslation();
     const { reaccept, next } = useLocalSearchParams<{ reaccept?: string; next?: string }>();
     const isReaccept = reaccept === '1';
 
@@ -70,6 +68,12 @@ export default function AgreementScreen() {
     const handleAgree = useCallback(() => {
         if (!agreement || accepting) return;
 
+        if (!isReaccept) {
+            rememberAgreement(agreement.version);
+            router.push('/(auth)/phone');
+            return;
+        }
+
         accept(
             { agreementType: 'Passenger', documentVersion: agreement.version },
             {
@@ -79,18 +83,15 @@ export default function AgreementScreen() {
                     markAgreementAccepted();
                     authAccept(agreement.version);
 
-                    if (next === 'tabs' || (isReaccept && next !== 'pin-setup')) {
-                        // Re-accept path (splash-triggered or mid-session 403):
-                        // ensure the tabs auth guard passes.
-                        setAuthenticated(true);
-                        router.replace('/(tabs)');
-                    } else if (next === 'pin-setup') {
-                        // Post-OTP / post-setup: setAuthenticated already called
-                        // by useOtpVerify before this screen.
+                    // Requests refused until now can succeed.
+                    void queryClient.invalidateQueries();
+
+                    if (next === 'pin-setup') {
                         router.replace('/(auth)/pin-setup');
                     } else {
-                        // First-time onboarding (shown before phone/OTP).
-                        router.replace('/(auth)/phone');
+                        // Ensure the tabs auth guard passes.
+                        setAuthenticated(true);
+                        router.replace('/(tabs)');
                     }
                 },
             },
@@ -124,7 +125,10 @@ export default function AgreementScreen() {
                 </Text>
                 {agreement && (
                     <Text style={styles.meta}>
-                        Version {agreement.version} · Effective {formatDate(agreement.effectiveDate)}
+                        {t('auth.agreement.version', {
+                            version: agreement.version,
+                            date: safeFormat(agreement.effectiveDate, (d) => formatDateForLang(d, i18n.language)),
+                        })}
                     </Text>
                 )}
             </View>

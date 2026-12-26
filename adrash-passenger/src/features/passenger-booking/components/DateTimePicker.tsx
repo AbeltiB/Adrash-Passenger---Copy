@@ -1,34 +1,24 @@
 // src/features/passenger-booking/components/DateTimePicker.tsx
 //
-// Language-aware date + time picker:
-//   en  → Gregorian calendar, 12h AM/PM
-//   am  → Ethiopian (Ge'ez) calendar, Ethiopian clock with 4 periods (ጥዋት/ቀን/ምሽት/ሌሊት)
-//   om  → Gregorian calendar with Oromiffa month/period names, 12h
+// Date + time picker in the app's language: Ethiopian calendar and clock (four
+// periods) for Amharic and Tigrinya, Gregorian 12-hour for the others.
 //
-// Storage always uses ISO Gregorian: date = "YYYY-MM-DD", time = "HH:MM" (24h).
+// Values are always Gregorian, on Ethiopian time: date = "YYYY-MM-DD",
+// time = "HH:MM" (24h).
 
-import { useState, useMemo, useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Colors, Spacing, BorderRadius, Shadow } from '@/constants';
+import { useToday } from '@/hooks/useToday';
+import { addDays, ethiopiaMs, ethiopiaParts } from '@/lib/ethiopiaTime';
 import {
-    dateToEthiopian as dateToEth,
-    calendarTag,
-    ETH_MONTHS,
-    GREG_MONTHS_SHORT_EN,
-    GREG_MONTHS_FULL_EN,
-    GREG_MONTHS_OM,
-    DOW_EN,
-    DOW_AM,
-    DOW_OM,
-    ETH_AM_PERIODS as AM_PERIODS,
-    greg24ToEthPeriod,
-    greg24ToEthHour,
-    greg24To12h,
+    calendarNames, greg24ToEthHour, greg24ToEthPeriod, greg24To12h, toEthiopian,
 } from '@/lib/ethiopianCalendar';
+import { formatDayForLang, formatMonthYear, formatTimeForLang } from '@/utils/date';
 
-const AM_PERIOD_HOURS: ReadonlyArray<ReadonlyArray<number>> = [
+const AM_PERIOD_HOURS: readonly (readonly number[])[] = [
     [12, 1, 2, 3, 4, 5],   // ጥዋት
     [6, 7, 8, 9, 10, 11],  // ቀን
     [12, 1, 2, 3, 4, 5],   // ምሽት
@@ -61,37 +51,6 @@ function std12ToGreg24(h12: number, period: number): number {
         : h12 === 12 ? 12 : h12 + 12;
 }
 
-// ─── Public display formatters (used outside this component too) ──────────────
-
-export function formatDateDisplay(dateStr: string, lang: string): string {
-    const [y, m, d] = dateStr.split('-').map(Number);
-    const date = new Date(y, m - 1, d);
-    const dow = date.getDay();
-
-    if (lang === 'am') {
-        const eth = dateToEth(date);
-        return `${DOW_AM[dow]}、${ETH_MONTHS[eth.month - 1]} ${eth.day} (${calendarTag(lang)})`;
-    }
-    if (lang === 'om') {
-        return `${DOW_OM[dow]}, ${GREG_MONTHS_OM[m - 1]} ${d} (${calendarTag(lang)})`;
-    }
-    return `${DOW_EN[dow]}, ${GREG_MONTHS_SHORT_EN[m - 1]} ${d} (${calendarTag(lang)})`;
-}
-
-export function formatTimeDisplay(timeStr: string, lang: string): string {
-    const [h, min] = timeStr.split(':').map(Number);
-    const ms = String(min).padStart(2, '0');
-
-    if (lang === 'am') {
-        const ethH = greg24ToEthHour(h);
-        return `${ethH}:${ms} ${AM_PERIODS[greg24ToEthPeriod(h)]}`;
-    }
-    if (lang === 'om') {
-        return `${greg24To12h(h)}:${ms} ${h < 12 ? 'ganama' : 'galgala'}`;
-    }
-    return `${greg24To12h(h)}:${ms} ${h < 12 ? 'AM' : 'PM'}`;
-}
-
 // ─── Component ────────────────────────────────────────────────────────────────
 
 export interface DateTimePickerProps {
@@ -103,6 +62,8 @@ export interface DateTimePickerProps {
 export function DateTimePicker({ date, time, onChange }: DateTimePickerProps) {
     const { t, i18n } = useTranslation();
     const lang    = i18n.language ?? 'en';
+    const { ethiopian, periods, days } = calendarNames(lang);
+    const today   = useToday();
     const insets  = useSafeAreaInsets();
 
     const [open,         setOpen]         = useState(false);
@@ -111,79 +72,48 @@ export function DateTimePicker({ date, time, onChange }: DateTimePickerProps) {
     const [pickerHour,   setPickerHour]   = useState(9);
     const [pickerMinute, setPickerMinute] = useState(0);
 
-    // Next 14 days (today inclusive) — use local date parts to avoid UTC offset shifting the date
-    const dateOptions = useMemo(() => {
-        const today = new Date();
-        today.setHours(0, 0, 0, 0);
-        return Array.from({ length: 14 }, (_, i) => {
-            const d = new Date(today);
-            d.setDate(d.getDate() + i);
-            const y  = d.getFullYear();
-            const m  = String(d.getMonth() + 1).padStart(2, '0');
-            const dd = String(d.getDate()).padStart(2, '0');
-            return `${y}-${m}-${dd}`;
-        });
-    }, []);
+    const dateOptions = Array.from({ length: 14 }, (_, i) => addDays(today, i));
 
     const openPicker = useCallback(() => {
-        setPickerDate(date);
-        const [h, m] = time.split(':').map(Number);
-        if (lang === 'am') {
+        setPickerDate(date < today ? today : date);
+        // Down to the quarter hour: rounding up could skip a departure.
+        const [h = 0, m = 0] = time.split(':').map(Number);
+        if (ethiopian) {
             setPickerPeriod(greg24ToEthPeriod(h));
             setPickerHour(greg24ToEthHour(h));
         } else {
             setPickerPeriod(greg24ToAmPm(h));
             setPickerHour(greg24To12h(h));
         }
-        setPickerMinute(Math.round(m / 15) * 15 % 60);
+        setPickerMinute(Math.floor(m / 15) * 15);
         setOpen(true);
-    }, [date, time, lang]);
+    }, [date, time, ethiopian, today]);
 
     const onPeriodChange = useCallback((p: number) => {
         setPickerPeriod(p);
-        const valid = lang === 'am' ? (AM_PERIOD_HOURS[p] ?? STD_HOURS) : STD_HOURS;
+        const valid = ethiopian ? (AM_PERIOD_HOURS[p] ?? STD_HOURS) : STD_HOURS;
         if (!valid.includes(pickerHour)) setPickerHour(valid[0] ?? 1);
-    }, [lang, pickerHour]);
+    }, [ethiopian, pickerHour]);
 
     const confirm = useCallback(() => {
         let h24: number;
-        if (lang === 'am') {
+        if (ethiopian) {
             h24 = ((ethToGreg24(pickerHour, pickerPeriod)) % 24 + 24) % 24;
         } else {
             h24 = std12ToGreg24(pickerHour, pickerPeriod);
         }
         onChange(pickerDate, `${String(h24).padStart(2, '0')}:${String(pickerMinute).padStart(2, '0')}`);
         setOpen(false);
-    }, [lang, pickerHour, pickerPeriod, pickerMinute, pickerDate, onChange]);
+    }, [ethiopian, pickerHour, pickerPeriod, pickerMinute, pickerDate, onChange]);
 
-    const validHours = lang === 'am' ? (AM_PERIOD_HOURS[pickerPeriod] ?? STD_HOURS) : STD_HOURS;
-    const periods = lang === 'am'
-        ? AM_PERIODS
-        : lang === 'om'
-            ? (['ganama', 'galgala'] as const)
-            : (['AM', 'PM'] as const);
+    const validHours = ethiopian ? (AM_PERIOD_HOURS[pickerPeriod] ?? STD_HOURS) : STD_HOURS;
 
     // ── Date chip renderer ──────────────────────────────────────────────────
     function renderDateChip(dateStr: string) {
-        const [y, m, d] = dateStr.split('-').map(Number);
-        const dt = new Date(y, m - 1, d);
-        const dow = dt.getDay();
+        const { year, month, day, dow } = ethiopiaParts(ethiopiaMs(dateStr));
         const active = dateStr === pickerDate;
-
-        let topLabel: string;
-        let bottomLabel: string | number;
-
-        if (lang === 'am') {
-            const eth = dateToEth(dt);
-            topLabel    = DOW_AM[dow] ?? '';
-            bottomLabel = eth.day;
-        } else if (lang === 'om') {
-            topLabel    = DOW_OM[dow] ?? '';
-            bottomLabel = d;
-        } else {
-            topLabel    = DOW_EN[dow] ?? '';
-            bottomLabel = d;
-        }
+        const topLabel    = days[dow] ?? '';
+        const bottomLabel = ethiopian ? toEthiopian(year, month, day).day : day;
 
         return (
             <Pressable
@@ -199,17 +129,6 @@ export function DateTimePicker({ date, time, onChange }: DateTimePickerProps) {
         );
     }
 
-    // ── Month / year header ──────────────────────────────────────────────────
-    function monthYearLabel(): string {
-        const [y, m] = pickerDate.split('-').map(Number);
-        if (lang === 'am') {
-            const eth = dateToEth(new Date(y, m - 1, 1));
-            return `${ETH_MONTHS[eth.month - 1]} ${eth.year} (${calendarTag(lang)})`;
-        }
-        if (lang === 'om') return `${GREG_MONTHS_OM[m - 1]} ${y} (${calendarTag(lang)})`;
-        return `${GREG_MONTHS_FULL_EN[m - 1]} ${y} (${calendarTag(lang)})`;
-    }
-
     return (
         <>
             {/* ── Display trigger ── */}
@@ -217,7 +136,7 @@ export function DateTimePicker({ date, time, onChange }: DateTimePickerProps) {
                 <View style={styles.triggerContent}>
                     <Text style={styles.triggerLabel}>{t('home.date_time')}</Text>
                     <Text style={styles.triggerValue} numberOfLines={1}>
-                        {formatDateDisplay(date, lang)}{'  ·  '}{formatTimeDisplay(time, lang)}
+                        {formatDayForLang(ethiopiaMs(date), lang)}{'  ·  '}{formatTimeForLang(ethiopiaMs(date, time), lang)}
                     </Text>
                 </View>
                 <Text style={styles.calIcon}>📅</Text>
@@ -241,7 +160,7 @@ export function DateTimePicker({ date, time, onChange }: DateTimePickerProps) {
 
                         {/* ── DATE ── */}
                         <Text style={styles.sectionLabel}>{t('booking.date_picker.select_date')}</Text>
-                        <Text style={styles.monthYear}>{monthYearLabel()}</Text>
+                        <Text style={styles.monthYear}>{formatMonthYear(ethiopiaMs(pickerDate), lang)}</Text>
                         <ScrollView
                             horizontal
                             showsHorizontalScrollIndicator={false}

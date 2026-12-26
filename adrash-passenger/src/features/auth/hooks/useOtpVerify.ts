@@ -3,8 +3,10 @@ import { useMutation } from '@tanstack/react-query';
 import { apiClient } from '../../../api/client';
 import { ENDPOINTS } from '../../../api/endpoints';
 import { storeDevicePhone, storeDeviceToken, storeTokens } from '../utils/token';
+import { normalizeTokenPair } from '../utils/tokenPair';
 import { useAuthStore } from '../store/authStore';
-import type { ApiResponse, AuthTokens, LoginResponse } from '../../../types';
+import type { ApiResponse } from '../../../types';
+import type { TokenPair } from '../../../api/types';
 
 // ─── Request / Response shapes ────────────────────────────────────────────────
 
@@ -17,10 +19,7 @@ interface OtpVerifyPayload {
 }
 
 interface OtpVerifyResult {
-  tokens: {
-    accessToken: string;
-    refreshToken: string;
-  };
+  tokens: TokenPair;
   deviceToken?: string;
   isNewUser: boolean;
   needsSetup: boolean;
@@ -37,17 +36,6 @@ function unwrap(v: MaybeWrapped): OtpVerifyResult {
   return isWrapped(v) ? v.data : v;
 }
 
-function normalizeTokens(tokens: { accessToken: string; refreshToken: string } | LoginResponse): AuthTokens {
-  if ('access_token' in tokens) {
-    return {
-      accessToken: tokens.access_token,
-      refreshToken: tokens.refresh_token,
-      expiresIn: tokens.expires_in,
-    };
-  }
-  return { accessToken: tokens.accessToken, refreshToken: tokens.refreshToken, expiresIn: 3600 };
-}
-
 // ─── Hook ─────────────────────────────────────────────────────────────────────
 
 export function useOtpVerify() {
@@ -59,7 +47,9 @@ export function useOtpVerify() {
       return unwrap(res.data);
     },
     onSuccess: async (result, payload) => {
-      await storeTokens(normalizeTokens(result.tokens));
+      const tokens = normalizeTokenPair(result.tokens);
+      if (!tokens) throw new Error('Sign-in response had no session');
+      await storeTokens(tokens);
       if (result.deviceToken) await storeDeviceToken(result.deviceToken);
       await storeDevicePhone(payload.phone);
       setAuthenticated(true);

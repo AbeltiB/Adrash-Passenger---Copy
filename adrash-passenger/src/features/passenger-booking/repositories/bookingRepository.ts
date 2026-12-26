@@ -11,6 +11,11 @@ import type {
 import type { CancellationInfoDto } from '../../../api/types';
 import { getData, getPage, postData, deleteData } from '../services/apiEnvelope';
 import { mapBooking } from '../services/mappers';
+import { ticketStore } from '@/lib/ticketStore';
+import { useAuthStore } from '@/features/auth/store/authStore';
+
+// A reply that arrives after logout must not put tickets back on the phone.
+const signedIn = () => useAuthStore.getState().isAuthenticated;
 
 export class BookingRepository {
     // create/list/detail run raw API JSON through mapBooking so the app's field
@@ -30,15 +35,27 @@ export class BookingRepository {
 
     list(status: BookingStatusDTO, page = 1, pageSize = 20, signal?: AbortSignal) {
         return getPage<unknown>('/bookings', { page, pageSize, status }, signal)
-            .then((p) => ({ ...p, items: p.items.map(mapBooking) }));
+            .then((p) => {
+                const items = p.items.map(mapBooking);
+                const complete = page === 1 && (p.meta?.totalPages ?? 1) <= 1;
+                if (signedIn()) ticketStore.sync(status, items, complete);
+                return { ...p, items };
+            });
     }
 
     detail(id: string, signal?: AbortSignal) {
-        return getData<unknown>(`/bookings/${id}`, undefined, signal).then(mapBooking);
+        return getData<unknown>(`/bookings/${id}`, undefined, signal).then((raw) => {
+            const booking = mapBooking(raw);
+            if (signedIn()) ticketStore.save(booking);
+            return booking;
+        });
     }
 
     cancel(id: string, signal?: AbortSignal) {
-        return deleteData<BookingDTO>(`/bookings/${id}`, signal);
+        return deleteData<BookingDTO>(`/bookings/${id}`, signal).then((r) => {
+            ticketStore.remove(id);
+            return r;
+        });
     }
 
     cancellationInfo(id: string, signal?: AbortSignal) {

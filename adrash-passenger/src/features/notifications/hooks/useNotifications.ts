@@ -1,7 +1,7 @@
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '../../../api/client';
 import { ENDPOINTS } from '../../../api/endpoints';
-import { getPage } from '../../passenger-booking/services/apiEnvelope';
+import { getPage, nextPage } from '../../passenger-booking/services/apiEnvelope';
 import type { NotificationDto } from '../../../api/types';
 
 export const NOTIFICATIONS_KEY = ['notifications'] as const;
@@ -16,12 +16,7 @@ export function useNotifications() {
                 signal,
             ),
         initialPageParam: 1,
-        getNextPageParam: (last) => {
-            if (last.meta?.totalPages && last.meta.page && last.meta.page < last.meta.totalPages) {
-                return last.meta.page + 1;
-            }
-            return undefined;
-        },
+        getNextPageParam: nextPage,
         staleTime: 60 * 1000,
         refetchInterval: 60 * 1000,
     });

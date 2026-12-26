@@ -11,10 +11,12 @@ import { ActivityIndicator, View } from 'react-native';
 import { router } from 'expo-router';
 
 import { initI18n } from '../src/lib/i18n';
+import { applyDirection } from '../src/lib/rtl';
 import { queryClient } from '../src/lib/queryClient';
 import { readString } from '../src/lib/storage';
 import { MMKVKeys } from '../src/constants/mmkvKeys';
 import { Colors } from '../src/constants';
+import { OfflineBanner } from '../src/components/layout/OfflineBanner';
 import { AppErrorBoundary } from '../src/components/ErrorBoundary';
 import { useAuthStore } from '../src/features/auth/store/authStore';
 import {
@@ -47,7 +49,10 @@ function RootLayout() {
     useEffect(() => {
         const savedLanguage = readString(MMKVKeys.PREFERRED_LANGUAGE);
         initI18n(savedLanguage ?? undefined);
-        setI18nReady(true);
+        // While the app restarts, keep the splash; go on if that never happens.
+        const restarting = applyDirection(savedLanguage);
+        const timer = setTimeout(() => setI18nReady(true), restarting ? 3_000 : 0);
+        return () => clearTimeout(timer);
     }, []);
 
     // Hide the OS splash screen once i18n is ready AND auth check has completed.
@@ -88,19 +93,23 @@ function RootLayout() {
                 <SafeAreaProvider>
                     <QueryClientProvider client={queryClient}>
                         <StatusBar style="light" />
-                        <Stack screenOptions={{ headerShown: false }}>
-                            {/* Auth group */}
-                            <Stack.Screen name="(auth)" />
+                        <OfflineBanner />
+                        {/* Own provider: below the banner no space is needed for the status bar */}
+                        <SafeAreaProvider>
+                            <Stack screenOptions={{ headerShown: false }}>
+                                {/* Auth group */}
+                                <Stack.Screen name="(auth)" />
 
-                            {/* Tabs + all sub-screens with tab bar */}
-                            <Stack.Screen name="(tabs)" />
+                                {/* Tabs + all sub-screens with tab bar */}
+                                <Stack.Screen name="(tabs)" />
 
-                            {/* Full-screen live tracking (no tab bar) */}
-                            <Stack.Screen
-                                name="trip/[id]/tracking"
-                                options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }}
-                            />
-                        </Stack>
+                                {/* Full-screen live tracking (no tab bar) */}
+                                <Stack.Screen
+                                    name="trip/[id]/tracking"
+                                    options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }}
+                                />
+                            </Stack>
+                        </SafeAreaProvider>
                     </QueryClientProvider>
                 </SafeAreaProvider>
             </GestureHandlerRootView>

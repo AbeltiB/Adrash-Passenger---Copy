@@ -17,14 +17,12 @@
       "distribution": "internal",
       "android": { "buildType": "apk" },
       "env": {
-        "SENTRY_DISABLE_AUTO_UPLOAD": "true",
         "EXPO_PUBLIC_SENTRY_DSN": "https://dcdbe37139080aece279c416b01570d4@o4511500254904320.ingest.us.sentry.io/4511500257722368"
       }
     },
     "production": {
       "android": { "buildType": "app-bundle" },
       "env": {
-        "SENTRY_DISABLE_AUTO_UPLOAD": "true",
         "EXPO_PUBLIC_SENTRY_DSN": "https://dcdbe37139080aece279c416b01570d4@o4511500254904320.ingest.us.sentry.io/4511500257722368"
       }
     }

@@ -1,8 +1,8 @@
-﻿// app/(tabs)/booking/summary.tsx
+// app/(tabs)/booking/summary.tsx
 // Final booking review: route details, fare breakdown, optional rewards redemption.
 // Creates the booking on the server and advances to payment.
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { router } from 'expo-router';
 import {
@@ -20,10 +20,12 @@ import { useBookingFlowStore } from '@/features/passenger-booking/store/bookingF
 import { bookingService, normalizePhone } from '@/features/passenger-booking/services/bookingService';
 import { toAppError } from '@/features/passenger-booking/utils/errors';
 import { assignSequentialSeats, NotEnoughSeatsError } from '@/features/passenger-booking/services/seatAssignment';
-import { uuidv4 } from '@/lib/id';
+import { useBackTo } from '@/hooks/useBackTo';
+import { ARROWS } from '@/lib/rtl';
+import { AttemptKey } from '@/lib/attemptKey';
 import type { BookingDTO, CreateBookingDTO } from '@/features/passenger-booking/dtos/bookingDtos';
 import { useRewardsBalance } from '../../../src/features/profile/hooks/useRewardsBalance';
-import { formatDateTimeForLang, formatTimeForLang, formatDuration } from '@/utils/date';
+import { formatDateTimeForLang, formatTimeForLang, formatDuration, safeFormat } from '@/utils/date';
 
 // ── Seat-conflict detection (mirrors friendlyBookingError's own matching) ─────
 
@@ -35,40 +37,30 @@ function isSeatConflictError(err: ReturnType<typeof toAppError>): boolean {
 
 // ── Booking error → user-friendly message ─────────────────────────────────────
 
-function friendlyBookingError(err: ReturnType<typeof toAppError>): string {
+function friendlyBookingError(err: ReturnType<typeof toAppError>, t: (key: string) => string): string {
+    if (err.code === 'NETWORK') return err.message;
     const msg  = err.message.toLowerCase();
     const code = (err.code ?? '').toLowerCase();
 
     if (code.includes('seat') || msg.includes('seat') || msg.includes('already booked')) {
-        return 'Those seats were just taken. Please go back and choose different ones.';
+        return err.message; // e.g. "Only 2 seat(s) left on this trip."
     }
     if (msg.includes('pending') || msg.includes('maximum') || code.includes('maxpending')) {
-        return 'You already have 2 pending bookings. Complete or cancel one before creating a new one.';
+        return t('booking.summary.too_many_pending');
     }
     if (msg.includes('not scheduled') || msg.includes('not available') || code.includes('trip')) {
-        return 'This trip is no longer available. Please go back and choose another.';
+        return t('booking.summary.trip_unavailable');
     }
     if (msg.includes('pickup') || msg.includes('dropoff') || msg.includes('downstream')) {
-        return 'Pickup or drop-off selection is invalid. Please go back and reselect.';
+        return t('booking.summary.stops_invalid');
     }
     if (msg.includes('point') || msg.includes('redeem') || msg.includes('balance')) {
-        return 'Could not apply your rewards points. Try booking without the rewards discount.';
+        return t('booking.summary.points_failed');
     }
-    if (msg.includes('phone') || msg.includes('passenger') || code.includes('passenger')) {
-        return 'A passenger phone number is invalid. Please go back and correct it (+251 9XX or 09XX format).';
+    if (msg.includes('phone')) {
+        return t('booking.summary.phone_invalid');
     }
-    // 422/400: show server message only when it's readable (not the raw Axios status string)
-    const isRawAxios = /^request failed/i.test(err.message);
-    if ((err.status === 422 || err.status === 400) && err.message && !isRawAxios) {
-        return err.message;
-    }
-    if (err.status === 422) {
-        return 'Booking details are invalid. Please check your passenger information and try again.';
-    }
-    if (err.status === 400) {
-        return 'Invalid booking request. Please go back and review your details.';
-    }
-    return 'Booking failed. Please check your details and try again.';
+    return err.message;
 }
 
 function Row({ label, value, bold }: { label: string; value: string; bold?: boolean }) {
@@ -90,22 +82,15 @@ function DetailRow({ label, value }: { label: string; value: string | null | und
     );
 }
 
-function safeFormatDateTime(iso: string | null | undefined, lang: string): string {
-    if (!iso) return '—';
-    try { return formatDateTimeForLang(iso, lang); } catch { return iso; }
-}
-
-function safeFormatTime(iso: string | null | undefined, lang: string): string {
-    if (!iso) return '—';
-    try { return formatTimeForLang(iso, lang); } catch { return iso; }
-}
-
-function safeFormatDuration(minutes?: number | null): string {
-    if (!minutes || minutes <= 0) return '';
-    try { return formatDuration(minutes); } catch { return ''; }
-}
-
+// Tab screens stay mounted between bookings, so remount per booking: otherwise
+// the rewards switch, error text and created booking leak into the next one.
 export default function SummaryScreen() {
+    const flowId = useBookingFlowStore((s) => s.flowId);
+    return <SummaryContent key={flowId} />;
+}
+
+function SummaryContent() {
+    const goBack = useBackTo(() => router.navigate('/(tabs)/booking/passengers'));
     const { t, i18n } = useTranslation();
     const f = useBookingFlowStore();
     const createBooking = useCreateBooking();
@@ -114,16 +99,10 @@ export default function SummaryScreen() {
     const [error, setError] = useState('');
     const [useRewards, setUseRewards] = useState(false);
 
-    // Stable for the life of this screen so a double-tap (or a network-level
-    // retry of the exact same request) reuses the same key instead of risking
-    // a duplicate booking. Only regenerated below if the request body itself
-    // changes (the seat-conflict retry — see createBookingWithSeatRetry).
-    const [idempotencyKey, setIdempotencyKey] = useState(() => uuidv4());
-
-    const maxEtbDiscount = balance?.etbEquivalent ?? 0;
-    const pointsToRedeem = useRewards && maxEtbDiscount > 0
-        ? Math.round(maxEtbDiscount)
-        : 0;
+    const attemptKey = useRef(new AttemptKey());
+    // Body of the booking already created from this screen, so coming back and
+    // confirming again continues to payment instead of booking twice.
+    const createdFrom = useRef<string | null>(null);
 
     // The server now prices a booking by the actual distance from the chosen
     // boarding point to the destination (sent as pickupLocationId on create),
@@ -141,9 +120,15 @@ export default function SummaryScreen() {
     // can't still change based on the boarding point. Otherwise show a
     // "calculated at checkout" placeholder instead of a possibly-wrong number.
     const farePerSeat = f.selectedTrip?.fare;
+    // The trip's list price is the best cap available when the final fare isn't known yet.
+    const redeemable  = bookingService.redeemable(
+        balance,
+        farePerSeat != null ? farePerSeat * f.selectedSeats.length : undefined,
+    );
+    const pointsToRedeem = useRewards ? redeemable.points : 0;
     const fareKnown   = farePerSeat != null && !fareMayVaryByPickup;
     const fare        = fareKnown
-        ? bookingService.calculateFare(f.selectedSeats.length, pointsToRedeem, farePerSeat)
+        ? bookingService.calculateFare(f.selectedSeats.length, farePerSeat, useRewards ? redeemable.etb : 0)
         : null;
 
     // If another passenger's booking beat ours to these exact seats between
@@ -151,13 +136,11 @@ export default function SummaryScreen() {
     // with a seat-conflict error. Re-fetch availability and retry once with the
     // next free seats before bothering the user — see seatAssignment.ts.
     //
-    // The retry sends different seatNumbers, so it must NOT reuse the first
-    // attempt's idempotency key (that key means "this exact request, if
-    // repeated, already ran" — reusing it here would risk the server treating
-    // the retry as a duplicate of the failed original instead of a new one).
+    // The retry is a new attempt, so it gets its own idempotency key (see
+    // AttemptKey).
     async function createBookingWithSeatRetry(body: CreateBookingDTO): Promise<BookingDTO> {
         try {
-            return await createBooking.mutateAsync({ body, idempotencyKey });
+            return await submitBooking(body);
         } catch (e) {
             const appErr = toAppError(e);
             const tripId = f.selectedTrip?.id;
@@ -165,12 +148,22 @@ export default function SummaryScreen() {
 
             const freshSeats = await assignSequentialSeats(tripId, body.seatNumbers.length);
             f.setSeats(freshSeats);
-            const freshKey = uuidv4();
-            setIdempotencyKey(freshKey);
-            return await createBooking.mutateAsync({
-                body: { ...body, seatNumbers: freshSeats },
-                idempotencyKey: freshKey,
+            return await submitBooking({ ...body, seatNumbers: freshSeats });
+        }
+    }
+
+    async function submitBooking(body: CreateBookingDTO): Promise<BookingDTO> {
+        try {
+            const booking = await createBooking.mutateAsync({
+                body,
+                idempotencyKey: attemptKey.current.keyFor(body),
             });
+            attemptKey.current.settle();
+            createdFrom.current = JSON.stringify(body);
+            return booking;
+        } catch (e) {
+            attemptKey.current.settleOnError(e);
+            throw e;
         }
     }
 
@@ -198,6 +191,11 @@ export default function SummaryScreen() {
         const validationError = bookingService.validateBooking(body, f.selectedPickup, f.selectedDropoff, routeBundle.data?.stops ?? []);
         if (validationError) { setError(validationError); return; }
 
+        if (f.pendingBooking?.status === 'Pending' && createdFrom.current === JSON.stringify(body)) {
+            router.push('/(tabs)/booking/payment');
+            return;
+        }
+
         try {
             const booking = await createBookingWithSeatRetry(body);
             f.setPendingBooking(booking);
@@ -207,7 +205,7 @@ export default function SummaryScreen() {
             if (e instanceof NotEnoughSeatsError) {
                 setError(t('booking.pickup.not_enough_seats', { count: e.available }));
             } else {
-                setError(friendlyBookingError(toAppError(e)));
+                setError(friendlyBookingError(toAppError(e), t));
             }
         }
     }
@@ -217,9 +215,10 @@ export default function SummaryScreen() {
     const bus    = trip?.bus;
 
     const lang            = i18n.language ?? 'en';
-    const departureDate   = safeFormatDateTime(trip?.departureTime, lang);
-    const arrivalTime     = safeFormatTime(trip?.arrivalEstimate, lang);
-    const tripDuration    = safeFormatDuration(trip?.route?.estimatedDurationMin);
+    const departureDate   = safeFormat(trip?.departureTime, (d) => formatDateTimeForLang(d, lang));
+    const tripMinutes     = trip?.route?.estimatedDurationMin;
+    const arrivalTime     = safeFormat(trip?.arrivalEstimate, (d) => formatTimeForLang(d, lang));
+    const tripDuration    = tripMinutes && tripMinutes > 0 ? formatDuration(tripMinutes) : '';
     const driverName      = driver?.fullName ?? driver?.name ?? null;
     const vehicleInfo     = bus
         ? [bus.model, bus.plateNumber].filter(Boolean).join('  ·  ') || null
@@ -232,8 +231,8 @@ export default function SummaryScreen() {
           <View style={styles.inner}>
             {/* Header */}
             <View style={styles.header}>
-                <Pressable onPress={() => router.back()} style={styles.backBtn}>
-                    <Text style={styles.backText}>←</Text>
+                <Pressable onPress={goBack} style={styles.backBtn}>
+                    <Text style={styles.backText}>{ARROWS.back}</Text>
                 </Pressable>
                 <Text style={styles.title}>{t('booking.summary.title')}</Text>
             </View>
@@ -243,23 +242,23 @@ export default function SummaryScreen() {
                 {/* ── Trip & vehicle ── */}
                 <View style={styles.card}>
                     <Text style={styles.cardTitle}>
-                        {f.origin}  →  {f.destination}
+                        {trip?.route?.originCity || f.origin}  →  {trip?.route?.destinationCity || f.destination}
                     </Text>
                     <View style={styles.cardDivider} />
-                    <DetailRow label="Departure"        value={departureDate} />
-                    {arrivalDisplay ? <DetailRow label="Arrival (est.)" value={arrivalDisplay} /> : null}
-                    <DetailRow label="Driver"           value={driverName} />
-                    <DetailRow label="Vehicle"          value={vehicleInfo} />
+                    <DetailRow label={t('common.departure')} value={departureDate} />
+                    {arrivalDisplay ? <DetailRow label={t('common.arrival_est')} value={arrivalDisplay} /> : null}
+                    <DetailRow label={t('common.driver')} value={driverName} />
+                    <DetailRow label={t('common.vehicle')} value={vehicleInfo} />
                 </View>
 
                 {/* ── Boarding ── */}
                 <View style={styles.card}>
-                    <Text style={styles.cardTitle}>Boarding</Text>
+                    <Text style={styles.cardTitle}>{t('common.boarding')}</Text>
                     <View style={styles.cardDivider} />
-                    <DetailRow label="Pickup point" value={f.selectedPickup?.name ?? '—'} />
-                    <DetailRow label="Drop-off"     value={f.selectedDropoff?.name ?? '—'} />
+                    <DetailRow label={t('common.pickup_point')} value={f.selectedPickup?.name ?? '—'} />
+                    <DetailRow label={t('common.dropoff')} value={f.selectedDropoff?.name ?? '—'} />
                     <DetailRow
-                        label={f.selectedSeats.length > 1 ? 'Seats' : 'Seat'}
+                        label={t('common.seat')}
                         value={f.selectedSeats.join(', ') || '—'}
                     />
                 </View>
@@ -268,7 +267,7 @@ export default function SummaryScreen() {
                 {f.passengerDetails.length > 0 && (
                     <View style={styles.card}>
                         <Text style={styles.cardTitle}>
-                            Passengers ({f.passengerDetails.length})
+                            {t('common.passengers_n', { n: f.passengerDetails.length })}
                         </Text>
                         <View style={styles.cardDivider} />
                         {f.passengerDetails.map((p, i) => (
@@ -278,7 +277,7 @@ export default function SummaryScreen() {
                                 </Text>
                                 <View style={styles.seatChip}>
                                     <Text style={styles.seatChipText}>
-                                        Seat {f.selectedSeats[i] ?? '—'}
+                                        {t('booking.passengers.seat_label', { number: f.selectedSeats[i] ?? '—' })}
                                     </Text>
                                 </View>
                             </View>
@@ -287,7 +286,7 @@ export default function SummaryScreen() {
                 )}
 
                 {/* ── Rewards ── */}
-                {maxEtbDiscount > 0 ? (
+                {redeemable.points > 0 ? (
                     <Pressable
                         style={[styles.rewardsCard, useRewards && styles.rewardsCardActive]}
                         onPress={() => setUseRewards((v) => !v)}
@@ -299,7 +298,7 @@ export default function SummaryScreen() {
                             <View>
                                 <Text style={styles.rewardsTitle}>{t('booking.summary.apply_points')}</Text>
                                 <Text style={styles.rewardsSub}>
-                                    {t('booking.summary.your_balance')}: ETB {maxEtbDiscount.toFixed(2)}
+                                    {t('rewards.points', { count: redeemable.points })} = ETB {redeemable.etb.toFixed(2)}
                                 </Text>
                             </View>
                         </View>
@@ -309,7 +308,11 @@ export default function SummaryScreen() {
                     </Pressable>
                 ) : (
                     <View style={styles.noRewardsCard}>
-                        <Text style={styles.noRewardsText}>🎁 {t('booking.summary.no_balance')}</Text>
+                        <Text style={styles.noRewardsText}>
+                            🎁 {balance && balance.pointsBalance > 0
+                                ? `${t('rewards.balance')}: ${t('rewards.points', { count: balance.pointsBalance })} · ${t('rewards.min_to_redeem')}: ${balance.minRedemptionPoints}`
+                                : t('booking.summary.no_balance')}
+                        </Text>
                     </View>
                 )}
 
@@ -319,7 +322,6 @@ export default function SummaryScreen() {
                     {fare != null ? (
                         <>
                             <Row label={t('booking.summary.subtotal')}    value={`ETB ${fare.subtotal}`} />
-                            <Row label={t('booking.summary.service_fee')} value={`ETB ${fare.serviceFee}`} />
                             {useRewards && fare.rewardsDiscount > 0 && (
                                 <Row
                                     label={t('booking.summary.redeem_amount', { amount: fare.rewardsDiscount })}
@@ -333,9 +335,9 @@ export default function SummaryScreen() {
                         <View style={styles.fareUnknown}>
                             <Text style={styles.fareUnknownText}>
                                 {fareMayVaryByPickup
-                                    ? 'Your fare depends on the boarding point you chose.'
-                                    : 'Fare will be calculated at checkout.'}{'\n'}
-                                The exact amount is shown before you pay.
+                                    ? t('booking.summary.fare_by_point')
+                                    : t('booking.summary.fare_later')}{'\n'}
+                                {t('booking.summary.fare_shown')}
                             </Text>
                         </View>
                     )}
@@ -356,7 +358,7 @@ export default function SummaryScreen() {
                     ) : (
                         <Text style={styles.ctaBtnText}>
                             {fare != null
-                                ? `Confirm & Pay  ETB ${fare.total}`
+                                ? t('booking.summary.confirm_pay', { amount: fare.total })
                                 : t('booking.summary.create_booking')}
                         </Text>
                     )}

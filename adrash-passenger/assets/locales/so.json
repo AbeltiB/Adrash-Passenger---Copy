@@ -21,7 +21,25 @@
         "skip": "Ka bood",
         "continue": "Sii wad",
         "edit": "Wax ka beddel",
-        "share": "Wadaag"
+        "share": "Wadaag",
+        "passenger_n": "Rakaab {{n}}",
+        "passenger_of": "Rakaab {{n}} ee {{total}}",
+        "passengers_n": "Rakaab: {{n}}",
+        "seats_n": "Kuraasta: {{n}}",
+        "seat": "Kursi",
+        "departure": "Bixitaan",
+        "arrival_est": "Imaatin (qiyaas)",
+        "driver": "Darawal",
+        "vehicle": "Gaadhi",
+        "pickup_point": "Goobta raacista",
+        "dropoff": "Goobta degista",
+        "boarding": "Raacista",
+        "origin": "Meesha laga baxo",
+        "destination": "Meesha loo socdo",
+        "booking_ref": "Tixraaca ballanka",
+        "ref": "Tix.",
+        "delete": "Tirtir",
+        "reward_points": "{{n}} dhibcood"
     },
     "auth": {
         "splash": {
@@ -49,7 +67,8 @@
             "error_title": "Heshiiska lama soo shubi karin",
             "error_body": "Hubi xiriirkaaga internetka oo isku day mar kale.",
             "update_banner": "Shuruudahayagii waa la cusboonaysiiyay — fadlan dib u eeg oo aqbal si aad u sii wadato",
-            "accept_error": "Ogolaanshahaaga lama duubi karin. Fadlan isku day mar kale."
+            "accept_error": "Ogolaanshahaaga lama duubi karin. Fadlan isku day mar kale.",
+            "version": "Nooca {{version}} · Dhaqan gal {{date}}"
         },
         "phone": {
             "title": "Geli lambarkaaga taleefanka",
@@ -58,7 +77,8 @@
             "send_otp": "Dir Koodhka",
             "sending": "Waa la dirayaa…",
             "invalid_phone": "Geli lambar taleefan Itoobiyaan ah oo saxda ah",
-            "terms": "Markaad sii wadato waxaad ogolaanaysaa Shuruudaha & Siyaasadda Sirta"
+            "terms": "Markaad sii wadato waxaad ogolaanaysaa Shuruudaha & Siyaasadda Sirta",
+            "accepted": "La aqbalo: {{formats}}"
         },
         "otp": {
             "title": "Geli koodhka xaqiijinta",
@@ -70,7 +90,8 @@
             "verifying": "Waa la xaqiijinayaa…",
             "verified": "✓ La xaqiijiyay! Waa la kuu wareejinayaa…",
             "invalid_otp": "Koodhku waa qalad. Fadlan isku day mar kale.",
-            "expired_otp": "Koodhku wuu dhacay. Codso mid cusub."
+            "expired_otp": "Koodhku wuu dhacay. Codso mid cusub.",
+            "phone_missing": "Lambarka taleefanka ayaa maqan. Fadlan dib u noqo oo codso koodh cusub."
         },
         "setup": {
             "title": "Maxaan kuugu yeernaa?",
@@ -101,7 +122,8 @@
             "use_otp": "Isticmaal OTP",
             "sending": "Koodhka ayaa la dirayaa…",
             "switch_account": "Isticmaal akoon kale",
-            "switch_account_full": "Ku gal akoon kale"
+            "switch_account_full": "Ku gal akoon kale",
+            "attempts_left": "Isku dayo hadhay: {{n}}"
         }
     },
     "home": {
@@ -128,7 +150,14 @@
         "search_results_title": "Jidadka Diyaarka ah",
         "loading_routes": "Jidadka ayaa soo shubmaya",
         "could_not_load": "Jidadka lama soo shubi karin",
-        "check_connection": "Hubi xiriirkaaga oo isku day mar kale."
+        "check_connection": "Hubi xiriirkaaga oo isku day mar kale.",
+        "my_account": "Akoonkayga",
+        "view_profile": "Fiiri astaanta",
+        "example_from": "tus. Addis Ababa",
+        "example_to": "tus. Hawassa",
+        "swap": "Isweydaari bixitaanka iyo meesha loo socdo",
+        "passenger_label": "rakaab",
+        "km": "{{n}} km"
     },
     "route": {
         "details_title": "Faahfaahinta Jidka",
@@ -149,7 +178,18 @@
             "checking_seats": "Waa la hubinayaa kuraasta banaan…",
             "not_enough_seats": "{{count}} kursi oo keliya ayaa safarkan ku hadhay. Yaree tirada rakaabka ama dooro safar kale.",
             "trip_not_configured": "Safarkani weli kursi looma diyaarin dhinaceena — tani ma aha wax aad hagaajin karto. Fadlan dooro safar kale ama la xiriir taageerada.",
-            "seat_check_failed": "Kuraasta banaan lama hubin karin. Fadlan isku day mar kale."
+            "seat_check_failed": "Kuraasta banaan lama hubin karin. Fadlan isku day mar kale.",
+            "route_overview": "Dulmarka jidka",
+            "terminal": "Boosteejada",
+            "your_point": "Goobtaada raacista",
+            "point": "Goob raacis",
+            "loading": "Jidka ayaa soo dhacaya…",
+            "load_error": "Joogsiyada lama soo dejin karin",
+            "choose": "Dooro goobta raacista",
+            "select": "Dooro goobta raacista",
+            "none": "Jidkan goob raacis ah uma jirto.",
+            "destination": "Meesha aad u socoto (go'an)",
+            "other_trip": "Dooro safar kale"
         },
         "seats": {
             "title": "Dooro kuraastaada",
@@ -157,7 +197,12 @@
             "available": "Banaan",
             "occupied": "La qabsaday",
             "selected_label": "La doortay",
-            "confirm_seats": "Xaqiiji Kuraasta"
+            "confirm_seats": "Xaqiiji Kuraasta",
+            "need": "Taabo kursi si aad u doorato (waxaa loo baahan yahay {{n}})",
+            "progress": "La doortay {{n}} ee {{total}}",
+            "loading": "Khariidadda kuraasta ayaa soo dhacaysa…",
+            "load_error": "Kuraasta lama soo dejin karin",
+            "none": "Weli ma jiro macluumaad kuraas oo safarkan ah."
         },
         "passengers": {
             "title": "Faahfaahinta rakaabka",
@@ -170,7 +215,14 @@
             "invalid_phone": "Geli lambar taleefan Itoobiyaan ah oo saxda ah",
             "required_field": "Beerkani waa lagama maarmaan",
             "kin_required": "Faahfaahinta qaraabada u dhow waa lagama maarmaan",
-            "continue": "Dib u eeg ballanka"
+            "continue": "Dib u eeg ballanka",
+            "emergency": "Xiriirka degdegga ah",
+            "same": "La mid ah rakaabka",
+            "same_hint": "Waxaa la isticmaalayaa magaca iyo taleefanka rakaabka. Hoos ka beddel si aad qof kale u isticmaasho.",
+            "use_same": "Isticmaal kan rakaabka",
+            "name_required": "Magaca buuxa ee rakaabka waa loo baahan yahay.",
+            "kin_name_required": "Magaca xiriirka degdegga ah waa loo baahan yahay.",
+            "kin_phone_invalid": "Geli lambar Itoobiyaan ah oo sax ah oo xiriirka degdegga ah."
         },
         "summary": {
             "title": "Soo Koobidda Dalabka",
@@ -187,7 +239,17 @@
             "no_balance": "Dhibco abaalmarin oo la isticmaali karo ma jiraan",
             "create_booking": "Samee ballanka",
             "creating": "Waa la samaynayaa ballanka…",
-            "proceed_to_payment": "Sii wad Bixinta"
+            "proceed_to_payment": "Sii wad Bixinta",
+            "check_seats": "U dooro kursi rakaab kasta. Fadlan dib u noqo oo isku day mar kale.",
+            "too_many_pending": "Waxaad hore u haysataa 2 ballan oo aan la bixin. Mid bixi ama jooji ka hor intaadan mid cusub samayn.",
+            "trip_unavailable": "Safarkan lama heli karo mar dambe. Fadlan dib u noqo oo mid kale dooro.",
+            "stops_invalid": "Goobta raacista ama degista sax ma aha. Fadlan dib u noqo oo mar kale dooro.",
+            "points_failed": "Dhibcahaaga lama isticmaali karin. Isku day inaad ballansato dhimis la'aan.",
+            "phone_invalid": "Lambarka taleefanka ee rakaab ka mid ah sax ma aha. Fadlan dib u noqo oo sax.",
+            "fare_by_point": "Qiimahaagu wuxuu ku xiran yahay goobta raacista ee aad dooratay.",
+            "fare_later": "Qiimaha waxaa lagu xisaabiyaa tallaabada xigta.",
+            "fare_shown": "Qadarka saxda ah ayaa la tusayaa ka hor intaadan bixin.",
+            "confirm_pay": "Xaqiiji oo bixi  ETB {{amount}}"
         },
         "payment": {
             "title": "Bixinta",
@@ -201,18 +263,53 @@
             "provider_disabled": "Bixinta khadka tooska ah waxay ku mashquulan tahay wakhtigan. Fadlan isku day mar dambe.",
             "provider_unavailable": "Bixiyaha hadda lama gaari karo. Fadlan isku day mar kale.",
             "provider_error": "Bixinta waxaa diiday bixiyaha. Fadlan isku day hab kale.",
-            "idempotency_hint": "Taabashada Bixi laba jeer kuguma qaadi doonto lacag laba jeer ah."
+            "idempotency_hint": "Taabashada Bixi laba jeer kuguma qaadi doonto lacag laba jeer ah.",
+            "total_due": "Wadarta la bixinayo",
+            "account_a11y": "Lambarka taleefanka bixinta",
+            "popular": "Ugu caansan",
+            "method": "Bixinta mobilka",
+            "partner": {
+                "Telebirr": {
+                    "description": "Lacagta mobilka Ethio Telecom",
+                    "instructions": "Fur app-ka Telebirr ama ka eeg taleefankaaga codsiga bixinta, kadibna xaqiiji."
+                },
+                "CBEBirr": {
+                    "description": "Bangiga Ganacsiga Itoobiya",
+                    "instructions": "Fariin USSD ah ayaa ka soo bixi doonta taleefankaaga. Raac oo geli PIN-kaaga."
+                },
+                "MPesa": {
+                    "description": "Safaricom M-Pesa",
+                    "instructions": "Waxaad taleefankaaga ku heli doontaa codsi bixin. Ka oggolow liiska M-Pesa."
+                }
+            }
         },
         "waiting": {
             "title": "Sugitaanka xaqiijinta",
             "message": "Ballankaaga ayaa la shaqaynayaa",
-            "please_wait": "Fadlan sug…"
+            "please_wait": "Fadlan sug…",
+            "leave_title": "Bixinta way socotaa",
+            "leave_body": "Bixintaada weli waa la xaqiijinayaa. Haddii aad hadda baxdo, hubi Safarradayda ka hor intaadan mar kale bixin. Ma baxaysaa?",
+            "stay": "Joog",
+            "leave": "Iska bax",
+            "timed_out": "Waqtigii bixinta waa dhacay",
+            "failed": "Bixintu way fashilantay",
+            "failed_body": "Bixintu ma dhammaystirmin. Fadlan isku day mar kale.",
+            "timed_out_body": "Weli xaqiijin ma helin. Haddii lacag akoonkaaga ka baxday, hubi Safarradayda ka hor intaadan mar kale bixin.",
+            "expires_in": "Wuxuu dhacayaa {{minutes}} daqiiqo gudahood",
+            "check_now": "Hadda hubi",
+            "other_method": "Isku day hab kale"
         },
         "confirmation": {
             "title": "Ballanka waa la xaqiijiyay!",
             "booking_id": "Aqoonsiga Ballanka: {{id}}",
             "view_ticket": "Fiiri Tikidhka",
-            "go_home": "Ku laabo Bogga Hore"
+            "go_home": "Ku laabo Bogga Hore",
+            "not_yet": "Weli lama xaqiijin",
+            "cancelled": "Ballankan waa la joojiyay, markaa tikidh ma jiro.",
+            "unconfirmed": "Ma xaqiijin karin ballankan. Hubi Safarradayda ka hor intaadan raacin.",
+            "tickets_ready": "Tikidhadaadu waa diyaar. Rakaab kasta wuxuu leeyahay koodh QR u gaar ah oo hoose.",
+            "ticket_ready": "Tikidhkaagu waa diyaar. Tus koodhka QR si aad u raacdo baska.",
+            "my_trips": "Fiiri Safarradayda"
         },
         "date_picker": {
             "title": "Dooro Taariikhda & Waqtiga",
@@ -250,7 +347,25 @@
         "bus_location": "Meesha Baska",
         "load_more": "Soo shub kuwo dheeraad ah",
         "loading": "Safarrada ayaa soo shubmaya…",
-        "could_not_load": "Safarrada lama soo shubi karin"
+        "could_not_load": "Safarrada lama soo shubi karin",
+        "complete_payment": "Dhammaystir bixinta",
+        "pay_within": "Ku bixi {{minutes}} daqiiqo gudahood si aad u haysato kuraastaada.",
+        "payment_pending": "Weli lama bixin. Kuraastaada waxaa laguu hayaa wakhti gaaban.",
+        "hold_expired": "Wakhtigii bixinta wuu dhammaaday.",
+        "no_longer_payable": "Ballankan lama bixin karo hadda ka dib. Fadlan mar kale ballanso.",
+        "cancel_unpaid_note": "Ballankan weli lama bixin, markaa lacag la soo celiyo ma jirto. Haddii aad hadda ansixisay bixin, sug inta ay dhammaanayso ka hor intaadan joojin.",
+        "group_qr": "Hal koodh QR ah oo kooxdaada oo dhan ah. Tus marka aad raacayso.",
+        "status": {
+            "Confirmed": "La xaqiijiyay",
+            "CheckedIn": "Waa la raacay",
+            "Completed": "Dhammaaday",
+            "Pending": "Sugitaan",
+            "Cancelled": "La joojiyay",
+            "NoShow": "Ma iman",
+            "Scheduled": "La qorsheeyay",
+            "InProgress": "Way socotaa"
+        },
+        "separate_tickets": "🎫 Tikidho kala duwan: {{n}}. Fur \"Fiiri tikidhka\" si aad u aragto QR-ka rakaab kasta."
     },
     "rewards": {
         "title": "Abaalmarinta",
@@ -275,14 +390,35 @@
         "how_referral": "Hel 50 dhibco marka saaxiibkaa uu dhammeeyo safarkiisa koowaad",
         "refer_title": "U sheeg saaxiib",
         "history_error": "Taariikhda lama soo shubi karin",
-        "start_earning": "Dhammee safarkaaga koowaad si aad u bilowdo helitaanka dhibcaha!"
+        "start_earning": "Dhammee safarkaaga koowaad si aad u bilowdo helitaanka dhibcaha!",
+        "type": {
+            "Earn": "La helay",
+            "Redeem": "La isticmaalay",
+            "Referral": "Casuumaad",
+            "RedeemReversal": "Dhibco la soo celiyay"
+        }
     },
     "notifications": {
         "title": "Ogeysiisyada",
         "mark_all_read": "Calaamadee dhammaan la akhriyay",
         "could_not_load": "Ogeysiisyada lama soo shubi karin",
         "all_caught_up": "Wax cusub ma jiraan",
-        "empty_sub": "Weli ogeysiis ma jiraan. Safar ammaan ah!"
+        "empty_sub": "Weli ogeysiis ma jiraan. Safar ammaan ah!",
+        "channel": {
+            "InApp": "App-ka gudihiisa",
+            "Sms": "SMS"
+        },
+        "event": {
+            "BookingConfirmed": "Ballanka la xaqiijiyay",
+            "DriverAssigned": "Darawal loo xilsaaray",
+            "BusEnRoute": "Basku waa soo socdaa",
+            "ArrivedAtPickup": "Basku waa yimid goobta",
+            "TripStarted": "Safarku waa bilaabmay",
+            "TripCompleted": "Safarku waa dhammaaday",
+            "RefundProcessed": "Lacag celin la sameeyay",
+            "PointsEarned": "Dhibco la helay",
+            "Promotional": "Dalabyo"
+        }
     },
     "profile": {
         "title": "Profile",
@@ -335,7 +471,16 @@
         "pin_wrong": "PIN-ka hadda waa qalad. Fadlan isku day mar kale.",
         "terms_conditions": "Shuruudaha & Xaaladaha",
         "terms_conditions_sub": "Fiiri shuruudahayaga iyo siyaasadda sirta",
-        "language_sync_error": "Doorashada luqadda lama kaydin karin xisaabtaada — ogeysiisyada SMS-ka waxay u iman karaan luqaddii hore ilaa dib. App-ku hadda wuxuu ku shaqaynayaa luqaddaada cusub."
+        "language_sync_error": "Doorashada luqadda lama kaydin karin xisaabtaada — ogeysiisyada SMS-ka waxay u iman karaan luqaddii hore ilaa dib. App-ku hadda wuxuu ku shaqaynayaa luqaddaada cusub.",
+        "in_discounts": "≈ ETB {{amount}} dhimis ah",
+        "referral_stats": "Asxaabta la casuumay: {{friends}} · Dhibcaha la helay: {{points}}",
+        "referral_share": "Igula soo biir Adrash, app-ka ballansiga basaska magaalooyinka Itoobiya! Isticmaal koodhkayga {{code}} oo hel dhibco dheeri ah. {{link}}",
+        "no_prefs": "Weli ma jiraan doorashooyin",
+        "no_prefs_sub": "Dejinta ogeysiisyadaada ayaa halkan ka muuqan doonta marka la diyaariyo.",
+        "privacy": "Siyaasadda Sirta",
+        "privacy_sub": "Sida aan u maamulno xogtaada",
+        "pin_enter": "Geli PIN-kaaga 6-god ah.",
+        "pin_length": "PIN-ku waa inuu ahaadaa 6 god."
     },
     "errors": {
         "generic": "Wax baa qaldamay. Fadlan isku day mar kale.",
@@ -343,6 +488,137 @@
         "unauthorized": "Fadlan gal si aad u sii wadato.",
         "not_found": "Lama helin.",
         "server": "Khalad server ah. Isku day mar dambe.",
-        "validation": "Fadlan hubi wixii aad gelisay."
+        "validation": "Fadlan hubi wixii aad gelisay.",
+        "crash_body": "App-ku wuxuu la kulmay khalad lama filaan ah. Si toos ah ayaa loo soo sheegay."
+    },
+    "sos": {
+        "title": "Xaalad degdeg ah",
+        "note": "Adrash si toos ah looma ogeysiiyo. Dooro cidda aad la xiriirayso.",
+        "call_police": "Booliis",
+        "call_ambulance": "Ambalaas (Addis Ababa)",
+        "call_driver": "Darawal",
+        "share_trip": "La wadaag safarkayga iyo goobtayda",
+        "share_message": "Waxaan saaranahay baska Adrash ee ka baxay {{from}} una socda {{to}}."
+    },
+    "time": {
+        "m": "{{m}} daq",
+        "h": "{{h}} saac",
+        "hm": "{{h}} saac {{m}} daq",
+        "just_now": "Hadda",
+        "minutes_ago": "{{m}} daqiiqo ka hor",
+        "hours_ago": "{{h}} saac ka hor",
+        "days_ago": "{{d}} maalmood ka hor",
+        "yesterday": "Shalay"
+    },
+    "tabs": {
+        "home": "Bogga hore",
+        "trips": "Safarrada"
+    },
+    "results": {
+        "earliest": "Ugu horreeya",
+        "cheapest": "Ugu jaban",
+        "most_seats": "Kuraas ugu badan",
+        "finding": "Waa la raadinayaa safarrada…",
+        "none": "Safar soo socda lama helin",
+        "none_sub": "Isku day taariikh kale ama jid ka dooro bogga hore",
+        "change_search": "Beddel raadinta",
+        "found": "Safarro la helay: {{n}}",
+        "from_time": "Laga bilaabo {{time}}",
+        "earlier": "Goor hore maalintaas",
+        "none_from_time": "Safar ma jiro laga bilaabo {{time}}. Kuwani goor hore ayay baxaan maalintaas.",
+        "price_from": "laga bilaabo",
+        "per_seat": "/ kursi",
+        "price": "qiimaha",
+        "at_booking": "marka la ballansado",
+        "sold_out": "Waa la iibiyay",
+        "few_left": "Kuraasta hadhay: {{n}} — degdeg u ballanso!",
+        "seats_available": "Kuraas ayaa banaan",
+        "trip_at": "Safar baxaya {{time}}"
+    },
+    "ticket": {
+        "official": "Rasiidka rasmiga ah ee safarka",
+        "confirmed": "Ballanka waa la xaqiijiyay",
+        "purchased": "La iibsaday",
+        "own_pass": "Kaadhka raacista ee rakaabkan u gaarka ah. Tus marka la raacayo.",
+        "show_driver": "Tus darawalkaaga",
+        "qr_pending": "Koodhka QR weli diyaar ma aha",
+        "qr_pending_sub": "Hoos u jiid si aad u cusboonaysiiso, ama dhowaan hubi Safarradayda.",
+        "trip_details": "Faahfaahinta safarka",
+        "departure_ethiopian": "Bixitaan (Taariikhda Itoobiya)",
+        "fare": "Faahfaahinta qiimaha",
+        "group_total": "wadarta kooxda",
+        "fare_label": "Qiimaha",
+        "rewards_discount": "Dhimista abaalmarinta",
+        "total_paid": "Wadarta la bixiyay",
+        "paid_together": "Hal mar ayaa wada la bixiyay",
+        "payment": "Bixinta",
+        "method": "Habka",
+        "status": "Xaaladda",
+        "footer": "Rasiidka rasmiga ah ee safarka Adrash ee {{name}}.",
+        "footer_show": "Marka aad raacayso tus koodhkan QR ama tixraaca ballanka.",
+        "save_image": "U kaydi sawir ahaan",
+        "save_pdf": "U kaydi PDF ahaan",
+        "image_failed": "Sawirka tikidhka lama kaydin karin. Fadlan isku day mar kale.",
+        "pdf_failed": "PDF lama samayn karin. Fadlan isku day mar kale.",
+        "load_error": "Tikidhka lama soo dejin karin",
+        "assigned_driver": "Darawalka loo xilsaaray",
+        "driver_trips": "Safarro: {{n}}",
+        "call": "Wac",
+        "bus": "Bas",
+        "track_live": "La soco baskayga (toos)"
+    },
+    "cancel": {
+        "refund_started": "Celinta ETB {{amount}} waa la bilaabay. Waxay ku iman doontaa 3–5 maalmood oo shaqo.",
+        "no_refund": "Ballankaagii waa la joojiyay. Sida ku cad siyaasadda joojinta, lacag celin ma jirto.",
+        "load_error": "Faahfaahinta joojinta lama soo dejin karin",
+        "policy": "Siyaasadda joojinta",
+        "too_late": "Ballankan lama joojin karo mar dambe. Basku wuu dhow yahay inuu baxo ama wuu baxay.",
+        "you_paid": "Waxaad bixisay",
+        "refund": "Celin",
+        "refund_pct": "Celin %",
+        "refund_note": "Lacagta waxaa lagugu celinayaa habkii aad ku bixisay 3–5 maalmood oo shaqo gudahood.",
+        "passengers": "Rakaabka la joojinayo",
+        "understand": "Waan fahmay siyaasadda celinta waxaanan rabaa inaan joojiyo ballankan.",
+        "confirm": "Xaqiiji joojinta",
+        "keep": "Hay ballankayga"
+    },
+    "review": {
+        "already": "Hore ayaa loo qiimeeyay",
+        "already_sub": "Hore ayaad u qiimaysay safarkan.",
+        "thanks": "Mahadsanid!",
+        "thanks_sub": "Ra'yigaagu wuxuu naga caawiyaa inaan Adrash u hagaajinno dhammaan rakaabka.",
+        "title": "Qiimee safarkaaga",
+        "your_driver": "Darawalkaaga",
+        "question": "Sidee ayay ahayd khibraddaadu?",
+        "stars_a11y": "Xiddigo: {{n}}",
+        "star_1": "Liita",
+        "star_2": "Ka hooseeya celceliska",
+        "star_3": "Celcelis",
+        "star_4": "Wanaagsan",
+        "star_5": "Aad u fiican",
+        "comment": "Nooga warran khibraddaada",
+        "optional": "(ikhtiyaari)",
+        "placeholder": "La wadaag fikradahaaga…",
+        "chip_1": "Safar raaxo leh",
+        "chip_2": "Darawal xirfad leh",
+        "chip_3": "Bas nadiif ah",
+        "chip_4": "Waqtigii",
+        "chip_5": "Jid fiican",
+        "submit": "Dir qiimaynta",
+        "skip": "Hadda ka bood"
+    },
+    "tracking": {
+        "reconnecting": "Dib ayaa loo xiriirayaa…",
+        "lost": "Xiriirkii waa go'ay",
+        "reconnect": "Dib u xiriir",
+        "arriving_in": "Wuxuu goobtaada imanayaa",
+        "minutes": "{{n}} daqiiqo",
+        "showing": "Waxaa muuqda goobtii ugu dambaysay ee baska",
+        "waiting": "Waxaa la sugayaa goobta…",
+        "next_stop": "Joogsiga xiga: {{stop}}",
+        "no_map": "Khariidadda tooska ah lama heli karo",
+        "no_map_sub": "Weli waxaad hoos ka arki kartaa waqtiga imaatinka iyo xaaladda.",
+        "live": "TOOS",
+        "connecting": "Waxaa la la xiriirayaa baska…"
     }
 }

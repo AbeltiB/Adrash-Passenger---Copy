@@ -123,6 +123,13 @@ function mapPassengerDetail(raw: unknown): PassengerDetailDTO {
     });
 }
 
+/** The API sends flat id + name fields; screens read { id, name }. */
+function namedPlace(nested: unknown, id: unknown, name: unknown): { id: string; name: string } | undefined {
+    if (nested && typeof nested === 'object') return nested as { id: string; name: string };
+    const n = str(name);
+    return n ? { id: str(id) ?? '', name: n } : undefined;
+}
+
 export function mapBooking(raw: unknown): BookingDTO {
     const r = asRaw(raw);
 
@@ -164,6 +171,8 @@ export function mapBooking(raw: unknown): BookingDTO {
         seatNumbers,
         pickupLocationId: str(r.pickupLocationId),
         dropoffStopId: str(r.dropoffStopId),
+        pickupLocation: namedPlace(r.pickupLocation, r.pickupLocationId, r.pickupLocationName),
+        dropoffStop: namedPlace(r.dropoffStop, r.dropoffStopId, r.dropoffStopName),
         // Final amount the passenger pays. Backend field is totalFareEtb.
         totalFare: num(r.totalFareEtb) ?? num(r.totalFare) ?? 0,
         serviceFee: num(r.serviceFee),

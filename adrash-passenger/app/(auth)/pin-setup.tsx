@@ -16,26 +16,19 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Colors, Spacing, BorderRadius } from '../../src/constants';
+import { errorMessage } from '../../src/features/passenger-booking/utils/errors';
+import { ARROWS, LTR } from '../../src/lib/rtl';
 import { usePinSetup } from '../../src/features/auth/hooks/usePinSetup';
 
 const PIN_LENGTH = 6;
 
 type Step = 'enter' | 'confirm';
 
-function getErrorMessage(error: unknown): string {
-    if (error && typeof error === 'object' && 'response' in error) {
-        const response = (error as { response?: { data?: { message?: string } } }).response;
-        return response?.data?.message ?? 'Could not save PIN. Please try again.';
-    }
-    if (error instanceof Error) return error.message;
-    return 'Could not save PIN. Please try again.';
-}
-
 // ─── PIN dot display ──────────────────────────────────────────────────────────
 
 function PinDots({ filled, total, hasError }: { filled: number; total: number; hasError: boolean }) {
     return (
-        <View style={dotStyles.row}>
+        <View style={[dotStyles.row, LTR]}>
             {Array.from({ length: total }).map((_, i) => (
                 <View
                     key={i}
@@ -63,9 +56,10 @@ const dotStyles = StyleSheet.create({
 // ─── Numpad ───────────────────────────────────────────────────────────────────
 
 function NumPad({ onPress, onDelete }: { onPress: (n: string) => void; onDelete: () => void }) {
+    const { t } = useTranslation();
     const rows: string[][] = [['1','2','3'],['4','5','6'],['7','8','9'],['','0','⌫']];
     return (
-        <View style={padStyles.grid}>
+        <View style={[padStyles.grid, LTR]}>
             {rows.map((row, ri) => (
                 <View key={ri} style={padStyles.row}>
                     {row.map((k, ki) => {
@@ -76,7 +70,7 @@ function NumPad({ onPress, onDelete }: { onPress: (n: string) => void; onDelete:
                                 key={ki}
                                 style={({ pressed }) => [padStyles.key, pressed && padStyles.keyPressed]}
                                 onPress={() => isDelete ? onDelete() : onPress(k)}
-                                accessibilityLabel={isDelete ? 'Delete' : k}
+                                accessibilityLabel={isDelete ? t('common.delete') : k}
                             >
                                 <Text style={[padStyles.keyText, isDelete && padStyles.deleteText]}>{k}</Text>
                             </Pressable>
@@ -163,7 +157,7 @@ export default function PinSetupScreen() {
                 );
             }
         }
-    }, [activePin, isPending, step, pin, setActive, shake, setupPin]);
+    }, [activePin, isPending, step, pin, setActive, shake, setupPin, resetMutation]);
 
     const handleDelete = useCallback(() => {
         if (isPending) return;
@@ -191,7 +185,7 @@ export default function PinSetupScreen() {
             {/* Header */}
             <View style={styles.header}>
                 <Pressable style={styles.backBtn} onPress={handleBack} disabled={isPending}>
-                    <Text style={styles.backText}>← Back</Text>
+                    <Text style={styles.backText}>{ARROWS.back} {t('common.back')}</Text>
                 </Pressable>
                 <Pressable style={styles.skipBtn} onPress={handleSkip} disabled={isPending}>
                     <Text style={styles.skipText}>{t('auth.pin_setup.skip')}</Text>
@@ -222,7 +216,7 @@ export default function PinSetupScreen() {
                     <Text style={styles.errorText}>{t('auth.pin_setup.mismatch')}</Text>
                 )}
                 {Boolean(apiError) && !mismatch && (
-                    <Text style={styles.errorText}>{getErrorMessage(apiError)}</Text>
+                    <Text style={styles.errorText}>{errorMessage(apiError)}</Text>
                 )}
 
                 {/* Step indicator */}

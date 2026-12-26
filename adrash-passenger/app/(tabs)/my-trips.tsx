@@ -1,11 +1,12 @@
 // app/(tabs)/my-trips.tsx
 // My Trips tab — three tabs: Upcoming / Active / Past
-// APIs: GET /bookings?status=Confirmed|CheckedIn|Completed (paginated)
+// APIs: GET /bookings?status=… (paginated, one status per request)
 
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
     ActivityIndicator,
+    Alert,
     Pressable,
     RefreshControl,
     ScrollView,
@@ -14,68 +15,154 @@ import {
     View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useQueryClient } from '@tanstack/react-query';
 import { Colors, Spacing, BorderRadius, Shadow } from '@/constants';
 import type { BookingDTO, BookingStatusDTO } from '@/features/passenger-booking/dtos/bookingDtos';
-import { useBookings, useRouteBundle } from '@/features/passenger-booking/hooks/usePassengerBooking';
+import { bookingKeys, useBookings, useRouteBundle } from '@/features/passenger-booking/hooks/usePassengerBooking';
+import { bookingRepository } from '@/features/passenger-booking/repositories/bookingRepository';
+import { useBookingFlowStore } from '@/features/passenger-booking/store/bookingFlowStore';
+import { canTrack, hasTicket as isTicketed, ticketQr } from '@/features/passenger-booking/utils/tickets';
+import type { TripsTab } from '@/hooks/useBackTo';
+import { formatDateTimeForLang, safeFormat } from '@/utils/date';
 import { QRCode } from '@/components/QRCode';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
-type Tab = 'upcoming' | 'active' | 'past';
+type Tab = TripsTab;
 
-const TAB_STATUS: Record<Tab, BookingStatusDTO> = {
-    upcoming: 'Confirmed',
-    active:   'CheckedIn',
-    past:     'Completed',
+// Every status must appear in some tab. Unpaid bookings hold seats and count
+// toward the server's limit of 2, so the user must be able to pay or cancel them.
+const TAB_STATUSES: Record<Tab, BookingStatusDTO[]> = {
+    upcoming: ['Pending', 'Confirmed'],
+    active:   ['CheckedIn'],
+    past:     ['Completed', 'Cancelled', 'NoShow'],
 };
+
+/** The bookings of one tab, merged from one paginated query per status. */
+function useTabBookings(tab: Tab) {
+    const on = (s: BookingStatusDTO) => TAB_STATUSES[tab].includes(s);
+    const all = {
+        Pending:   useBookings('Pending',   on('Pending')),
+        Confirmed: useBookings('Confirmed', on('Confirmed')),
+        CheckedIn: useBookings('CheckedIn', on('CheckedIn')),
+        Completed: useBookings('Completed', on('Completed')),
+        Cancelled: useBookings('Cancelled', on('Cancelled')),
+        NoShow:    useBookings('NoShow',    on('NoShow')),
+    };
+    const queries = TAB_STATUSES[tab].map((s) => all[s]);
+    const failed  = queries.filter((q) => q.isError);
+
+    const bookings = queries.flatMap((q) => q.data?.pages.flatMap((p) => p.items) ?? []);
+    if (tab === 'past') {
+        const time = (b: BookingDTO) => Date.parse(b.trip?.departureTime || b.createdAt) || 0;
+        bookings.sort((a, b) => time(b) - time(a));
+    }
+
+    return {
+        bookings,
+        isLoading:   queries.some((q) => q.isLoading),
+        isError:     failed.length > 0,
+        hasNextPage: queries.some((q) => q.hasNextPage),
+        isFetchingNextPage: queries.some((q) => q.isFetchingNextPage),
+        refetch:       () => Promise.all(queries.map((q) => q.refetch())),
+        retryFailed:   () => Promise.all(failed.map((q) => q.refetch())),
+        fetchNextPage: () => Promise.all(queries.filter((q) => q.hasNextPage).map((q) => q.fetchNextPage())),
+    };
+}
 
 // ─── Status badge ──────────────────────────────────────────────────────────────
 
 function StatusBadge({ status }: { status: BookingStatusDTO }) {
-    const map: Record<BookingStatusDTO, { label: string; bg: string; fg: string }> = {
-        Confirmed:  { label: 'Confirmed',   bg: Colors.semantic.successLight, fg: Colors.semantic.success },
-        CheckedIn:  { label: 'Checked in',  bg: Colors.semantic.infoLight,    fg: Colors.semantic.info },
-        Completed:  { label: 'Completed',   bg: Colors.neutral.gray100,       fg: Colors.neutral.gray500 },
-        Pending:    { label: 'Pending',     bg: Colors.semantic.warningLight,  fg: Colors.semantic.warning },
-        Cancelled:  { label: 'Cancelled',   bg: Colors.semantic.errorLight,   fg: Colors.semantic.error },
-        NoShow:     { label: 'No-show',     bg: Colors.semantic.errorLight,   fg: Colors.semantic.error },
+    const { t: tFn } = useTranslation();
+    const map: Record<BookingStatusDTO, { bg: string; fg: string }> = {
+        Confirmed:  { bg: Colors.semantic.successLight, fg: Colors.semantic.success },
+        CheckedIn:  { bg: Colors.semantic.infoLight,    fg: Colors.semantic.info },
+        Completed:  { bg: Colors.neutral.gray100,       fg: Colors.neutral.gray500 },
+        Pending:    { bg: Colors.semantic.warningLight,  fg: Colors.semantic.warning },
+        Cancelled:  { bg: Colors.semantic.errorLight,   fg: Colors.semantic.error },
+        NoShow:     { bg: Colors.semantic.errorLight,   fg: Colors.semantic.error },
     };
     const c = map[status] ?? map.Pending;
     return (
         <View style={[styles.badge, { backgroundColor: c.bg }]}>
-            <Text style={[styles.badgeText, { color: c.fg }]}>{c.label}</Text>
+            <Text style={[styles.badgeText, { color: c.fg }]}>{tFn(`trips.status.${status}`, { defaultValue: status })}</Text>
         </View>
+    );
+}
+
+// ─── Unpaid booking: pay or see time left ─────────────────────────────────────
+
+function PendingPayment({ booking }: { booking: BookingDTO }) {
+    const { t: tFn } = useTranslation();
+    const queryClient   = useQueryClient();
+    const resumeBooking = useBookingFlowStore((s) => s.resumeBooking);
+    const [busy, setBusy] = useState(false);
+
+    const msLeft  = booking.expiresAt ? Date.parse(booking.expiresAt) - Date.now() : NaN;
+    const expired = msLeft <= 0;
+
+    async function pay() {
+        if (busy) return;
+        setBusy(true);
+        try {
+            // The list may be old: check it is still unpaid and still held.
+            const fresh = await bookingRepository.detail(booking.id);
+            if (fresh.status === 'Pending') {
+                resumeBooking(fresh);
+                router.push('/(tabs)/booking/payment');
+                return;
+            }
+            void queryClient.invalidateQueries({ queryKey: ['bookings'] });
+            if (fresh.status !== 'Confirmed') Alert.alert(tFn('trips.no_longer_payable'));
+        } catch {
+            Alert.alert(tFn('trips.could_not_load'));
+        } finally {
+            setBusy(false);
+        }
+    }
+
+    return (
+        <>
+            <Text style={styles.pendingText}>
+                {expired
+                    ? tFn('trips.hold_expired')
+                    : Number.isNaN(msLeft)
+                    ? tFn('trips.payment_pending')
+                    : tFn('trips.pay_within', { minutes: Math.ceil(msLeft / 60_000) })}
+            </Text>
+            {!expired && (
+                <Pressable
+                    style={styles.primaryBtn}
+                    onPress={() => void pay()}
+                    disabled={busy}
+                    accessibilityRole="button"
+                >
+                    {busy
+                        ? <ActivityIndicator color="#fff" />
+                        : <Text style={styles.primaryBtnText}>{tFn('trips.complete_payment')}</Text>}
+                </Pressable>
+            )}
+        </>
     );
 }
 
 // ─── Booking card ──────────────────────────────────────────────────────────────
 
 function BookingCard({ booking, tab }: { booking: BookingDTO; tab: Tab }) {
-    const { t: tFn } = useTranslation();
+    const { t: tFn, i18n } = useTranslation();
     const route  = booking.trip?.route;
     const driver = booking.trip?.driver;
     const bus    = booking.trip?.bus;
-    const depTime = booking.trip?.departureTime
-        ? new Date(booking.trip.departureTime).toLocaleString('en-ET', {
-              weekday: 'short', month: 'short', day: 'numeric',
-              hour: '2-digit', minute: '2-digit',
-          })
-        : '—';
+    const depTime = safeFormat(booking.trip?.departureTime, (d) => formatDateTimeForLang(d, i18n.language));
 
     const driverName  = driver?.fullName ?? driver?.name ?? null;
     const busLabel    = [bus?.model, bus?.plateNumber].filter(Boolean).join('  ·  ') || null;
     const hasVehicleInfo = Boolean(driverName ?? busLabel);
 
-    const isInProgress = booking.trip?.status === 'InProgress';
-    // Each passenger now has their own individually-verifiable QR (not one
-    // shared per booking) — prefer the first passenger's own code, falling
-    // back to the legacy booking-level field for backward compatibility.
-    // Must be the server-issued, HMAC-signed payload — never the plaintext
-    // bookingReference, which is printed right below it and could otherwise
-    // be used to forge a matching-looking (but unsigned) boarding pass.
     const passengerCount = booking.passengerDetails?.length ?? 1;
-    const qrData = booking.passengerDetails?.[0]?.qrCode ?? booking.qrCode ?? null;
+    const hasTicket = isTicketed(booking);
+    const { qr: qrData, shared: groupQr } = ticketQr(booking, booking.passengerDetails?.[0]);
 
     // The booking API only ever returns pickupLocationId (a raw id), never a
     // resolved name — booking.pickupLocation was always going to be empty.
@@ -95,7 +182,7 @@ function BookingCard({ booking, tab }: { booking: BookingDTO; tab: Tab }) {
             {/* Route + status */}
             <View style={styles.cardHeader}>
                 <Text style={styles.routeText}>
-                    {route?.originCity ?? 'Origin'} → {route?.destinationCity ?? 'Destination'}
+                    {route?.originCity ?? tFn('common.origin')} → {route?.destinationCity ?? tFn('common.destination')}
                 </Text>
                 <StatusBadge status={booking.status} />
             </View>
@@ -103,9 +190,8 @@ function BookingCard({ booking, tab }: { booking: BookingDTO; tab: Tab }) {
             <Text style={styles.cardMeta}>{depTime}</Text>
 
             <Text style={styles.cardSub}>
-                Ref: <Text style={styles.refText}>{booking.bookingReference}</Text>
-                {'  ·  '}Seat{booking.seatNumbers.length > 1 ? 's' : ''}{' '}
-                {booking.seatNumbers.join(', ')}
+                {tFn('common.ref')}: <Text style={styles.refText}>{booking.bookingReference}</Text>
+                {'  ·  '}{tFn('common.seats_n', { n: booking.seatNumbers.join(', ') })}
             </Text>
 
             <Text style={styles.fareText}>
@@ -133,14 +219,14 @@ function BookingCard({ booking, tab }: { booking: BookingDTO; tab: Tab }) {
             {/* Pickup + drop-off */}
             <View style={styles.boardingSection}>
                 <View style={styles.boardingRow}>
-                    <Text style={styles.boardingLabel}>Pickup</Text>
+                    <Text style={styles.boardingLabel}>{tFn('common.pickup_point')}</Text>
                     <Text style={styles.boardingValue} numberOfLines={1}>
                         {pickupName ?? '—'}
                     </Text>
                 </View>
                 <View style={styles.boardingDivider} />
                 <View style={styles.boardingRow}>
-                    <Text style={styles.boardingLabel}>Drop-off</Text>
+                    <Text style={styles.boardingLabel}>{tFn('common.dropoff')}</Text>
                     <Text style={styles.boardingValue} numberOfLines={1}>
                         {dropoffName ?? '—'}
                     </Text>
@@ -151,14 +237,19 @@ function BookingCard({ booking, tab }: { booking: BookingDTO; tab: Tab }) {
                 A multi-passenger booking has a separate QR per person now
                 (see View ticket); showing just the first one here would look
                 like "the" ticket when it's only one of several. */}
-            {passengerCount > 1 ? (
+            {!hasTicket ? null : groupQr && qrData ? (
+                <>
+                    <QRCode value={qrData} size={100} padding={6} />
+                    <Text style={styles.multiTicketNote}>{tFn('trips.group_qr')}</Text>
+                </>
+            ) : passengerCount > 1 ? (
                 <Text style={styles.multiTicketNote}>
-                    🎫 {passengerCount} separate tickets — open "View ticket" for each passenger's own QR
+                    {tFn('trips.separate_tickets', { n: passengerCount })}
                 </Text>
             ) : qrData ? (
                 <QRCode value={qrData} size={100} padding={6} />
             ) : tab === 'upcoming' ? (
-                <Text style={styles.qrPendingText}>QR code not ready yet — pull to refresh shortly.</Text>
+                <Text style={styles.qrPendingText}>{tFn('ticket.qr_pending')}</Text>
             ) : null}
 
             {/* Refund status (cancelled/past) */}
@@ -168,7 +259,9 @@ function BookingCard({ booking, tab }: { booking: BookingDTO; tab: Tab }) {
 
             {/* Action buttons */}
             <View style={styles.cardActions}>
-                {tab === 'active' && (
+                {booking.status === 'Pending' && <PendingPayment booking={booking} />}
+
+                {canTrack(booking) && (
                     <Pressable
                         style={styles.primaryBtn}
                         onPress={() => router.push({
@@ -181,22 +274,22 @@ function BookingCard({ booking, tab }: { booking: BookingDTO; tab: Tab }) {
                         })}
                     >
                         <Text style={styles.primaryBtnText}>
-                            {isInProgress ? 'Track live  📍' : 'Track trip  📍'}
+                            {tFn('trips.track_bus')}
                         </Text>
                     </Pressable>
                 )}
 
-                {tab === 'past' && !booking.hasReview && (
+                {booking.status === 'Completed' && !booking.hasReview && (
                     <Pressable
                         style={styles.primaryBtn}
                         onPress={() => router.push({ pathname: '/reviews/[bookingId]', params: { bookingId: booking.id } })}
                     >
-                        <Text style={styles.primaryBtnText}>Rate this trip  ★</Text>
+                        <Text style={styles.primaryBtnText}>{tFn('trips.write_review')}</Text>
                     </Pressable>
                 )}
 
-                {tab === 'past' && booking.hasReview && (
-                    <Text style={styles.reviewedText}>✓ Reviewed</Text>
+                {booking.status === 'Completed' && booking.hasReview && (
+                    <Text style={styles.reviewedText}>{tFn('trips.reviewed')}</Text>
                 )}
 
                 {tab === 'upcoming' && (
@@ -208,15 +301,15 @@ function BookingCard({ booking, tab }: { booking: BookingDTO; tab: Tab }) {
                     </Pressable>
                 )}
 
-                <Pressable
+                {hasTicket && <Pressable
                     style={styles.ghostBtn}
                     onPress={() => router.push({
                         pathname: '/(tabs)/trip/[id]',
                         params: { id: booking.id, fromTab: tab },
                     })}
                 >
-                    <Text style={styles.ghostBtnText}>View ticket</Text>
-                </Pressable>
+                    <Text style={styles.ghostBtnText}>{tFn('trips.view_ticket')}</Text>
+                </Pressable>}
             </View>
         </View>
     );
@@ -229,14 +322,44 @@ export default function MyTripsTab() {
     // "View ticket" passes back the tab it was opened from (see BookingCard
     // below) so returning from the ticket screen lands back on the same
     // tab instead of always resetting to Upcoming.
-    const { tab: initialTab } = useLocalSearchParams<{ tab?: Tab }>();
-    const [tab, setTab] = useState<Tab>(initialTab ?? 'upcoming');
-    const query = useBookings(TAB_STATUS[tab]);
+    // `at` changes on every such visit, as this screen stays mounted.
+    const { tab: tabParam, at } = useLocalSearchParams<{ tab?: Tab; at?: string }>();
+    const asked: Tab = tabParam && tabParam in TAB_STATUSES ? tabParam : 'upcoming';
+    const [tab, setTab] = useState<Tab>(asked);
+    const [seenVisit, setSeenVisit] = useState(at);
+    if (at !== seenVisit) {
+        setSeenVisit(at);
+        setTab(asked);
+    }
+    const query = useTabBookings(tab);
+    const { bookings } = query;
+    const [pulling, setPulling] = useState(false);
 
-    const bookings = useMemo(
-        () => query.data?.pages.flatMap((p) => p.items) ?? [],
-        [query.data],
-    );
+    // This tab stays mounted, so refresh it whenever it is shown again: a
+    // booking may have been paid, cancelled or expired since.
+    const queryClient = useQueryClient();
+    useFocusEffect(useCallback(() => {
+        void queryClient.invalidateQueries({ queryKey: ['bookings'] }, { cancelRefetch: false });
+    }, [queryClient]));
+
+    // Download full tickets while online, so they also open without internet.
+    const ticketIds = bookings
+        .filter((b) => b.status === 'Confirmed' || b.status === 'CheckedIn')
+        .slice(0, 10).map((b) => b.id).join();
+    useEffect(() => {
+        for (const id of ticketIds ? ticketIds.split(',') : []) {
+            void queryClient.prefetchQuery({
+                queryKey: bookingKeys.booking(id),
+                queryFn:  ({ signal }) => bookingRepository.detail(id, signal),
+                staleTime: 5 * 60_000,
+            });
+        }
+    }, [ticketIds, queryClient]);
+
+    async function onPull() {
+        setPulling(true);
+        try { await query.refetch(); } finally { setPulling(false); }
+    }
 
     const emptyMessages: Record<Tab, string> = {
         upcoming: tFn('trips.no_upcoming'),
@@ -274,17 +397,17 @@ export default function MyTripsTab() {
                 contentContainerStyle={styles.list}
                 refreshControl={
                     <RefreshControl
-                        refreshing={query.isRefetching}
-                        onRefresh={() => void query.refetch()}
+                        refreshing={pulling}
+                        onRefresh={() => void onPull()}
                     />
                 }
             >
-                {query.isLoading ? (
+                {query.isLoading && bookings.length === 0 ? (
                     <View style={styles.centred}>
                         <ActivityIndicator size="large" color={Colors.brand.primary} />
                         <Text style={styles.loadingText}>{tFn('trips.loading')}</Text>
                     </View>
-                ) : query.isError ? (
+                ) : query.isError && bookings.length === 0 ? (
                     <View style={styles.centred}>
                         <Text style={styles.emptyIcon}>⚠️</Text>
                         <Text style={styles.emptyText}>{tFn('trips.could_not_load')}</Text>
@@ -307,6 +430,15 @@ export default function MyTripsTab() {
                     </View>
                 ) : (
                     <>
+                        {/* One status failed to load: say so, don't hide it */}
+                        {query.isError && (
+                            <Pressable onPress={() => void query.retryFailed()} accessibilityRole="button">
+                                <Text style={styles.partialError}>
+                                    ⚠️ {tFn('trips.could_not_load')} · {tFn('common.retry')}
+                                </Text>
+                            </Pressable>
+                        )}
+
                         {bookings.map((b) => (
                             <BookingCard key={b.id} booking={b} tab={tab} />
                         ))}
@@ -411,6 +543,8 @@ const styles = StyleSheet.create({
         alignItems: 'center',
     },
     cancelBtnText: { color: Colors.semantic.error, fontWeight: '700', fontSize: 13 },
+    pendingText:  { color: Colors.semantic.warning, fontWeight: '700', fontSize: 13 },
+    partialError: { color: Colors.semantic.error, fontWeight: '700', fontSize: 13, textAlign: 'center' },
     qrPendingText: { color: Colors.text.tertiary, fontSize: 12, fontStyle: 'italic' },
     multiTicketNote: { color: Colors.text.tertiary, fontSize: 12, fontWeight: '600' },
 
