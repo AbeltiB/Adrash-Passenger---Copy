@@ -24,6 +24,7 @@ import { Colors, Spacing, BorderRadius, Shadow } from '@/constants';
 import { ARROWS } from '@/lib/rtl';
 import { MAP_STYLE_URL, MAP_AVAILABLE } from '@/lib/maps';
 import { useBackTo } from '@/hooks/useBackTo';
+import { useScreenOpen } from '@/hooks/useScreenOpen';
 import { MapErrorBoundary } from '@/components/MapErrorBoundary';
 import { StateView } from '@/features/passenger-booking/components/BookingUi';
 import { useRouteBundle } from '@/features/passenger-booking/hooks/usePassengerBooking';
@@ -132,6 +133,7 @@ function PickupContent() {
         [stops],
     );
     const hasMap = MAP_AVAILABLE && validStops.length > 0;
+    const isOpen = useScreenOpen();
 
     // GeoJSON for the route polyline
     const polylineGeoJSON = useMemo(() => {
@@ -245,6 +247,7 @@ function PickupContent() {
                 {hasMap ? (
                     <MapErrorBoundary>
                     <View style={styles.mapCard}>
+                        {isOpen ? (
                         <MapLibreGL.Map
                             style={styles.map}
                             mapStyle={MAP_STYLE_URL}
@@ -289,6 +292,9 @@ function PickupContent() {
                                 );
                             })}
                         </MapLibreGL.Map>
+                        ) : (
+                            <View style={styles.map} />
+                        )}
 
                         <View style={styles.mapLegend}>
                             <View style={styles.legendItem}>
