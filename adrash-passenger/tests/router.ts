@@ -11,6 +11,7 @@ export interface Step { how: string; to: string; params: Params }
 export const steps: Step[] = [];
 
 let params: Params = {};
+let focused = true;
 const listeners = new Set<() => void>();
 
 export function setParams(next: Params): void {
@@ -18,9 +19,16 @@ export function setParams(next: Params): void {
     listeners.forEach((notify) => notify());
 }
 
+/** Leaves the rendered screen, or comes back to it, while it stays mounted. */
+export function setFocused(next: boolean): void {
+    focused = next;
+    listeners.forEach((notify) => notify());
+}
+
 export function resetRouter(): void {
     steps.length = 0;
     params = {};
+    focused = true;
 }
 
 const go = (how: string) => (target: Target) => {
@@ -31,13 +39,13 @@ const go = (how: string) => (target: Target) => {
 
 export const router = { push: go('push'), replace: go('replace'), navigate: go('navigate'), back: () => go('back')('') };
 
-export function useLocalSearchParams(): Params {
-    return useSyncExternalStore(
-        (notify) => { listeners.add(notify); return () => { listeners.delete(notify); }; },
-        () => params,
-    );
-}
+const listen = (notify: () => void) => { listeners.add(notify); return () => { listeners.delete(notify); }; };
+
+export const useLocalSearchParams = (): Params => useSyncExternalStore(listen, () => params);
 
 const navigation = { isFocused: () => true, addListener: () => () => undefined, dispatch: () => undefined };
 export const useNavigation = () => navigation;
-export const useFocusEffect = (effect: () => void | (() => void)) => { useEffect(effect, [effect]); };
+export const useFocusEffect = (effect: () => void | (() => void)) => {
+    const isFocused = useSyncExternalStore(listen, () => focused);
+    useEffect(() => (isFocused ? effect() : undefined), [effect, isFocused]);
+};
